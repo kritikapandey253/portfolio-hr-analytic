@@ -1,0 +1,553 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+
+:root {
+    /* Olive Green Theme */
+    --olive-main: #4a5d23;         /* Dark Olive Green Background */
+    --off-white: #f5f5dc;          /* Off-white for Toolkit */
+    --olive-dark: #3a4a1c;         /* Darker olive for cards */
+    --text-main: #f9f6f0;          /* Off-White text for dark background */
+    --text-muted: #dcdcdc;         /* Paragraph text */
+    
+    --header-text: #f9f6f0;        /* Text for Header */
+    
+    --accent: #d4e157;             /* Bright lime/olive accent for buttons */
+    --accent-dark: #9cba29;        /* Darker accent for gradient */
+    
+    /* Social Colors */
+    --linkedin: #0077b5;
+    --github: #ffffff;
+    --email: #f2a60c;
+    
+    --border-color: rgba(255, 255, 255, 0.2); 
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background-color: var(--olive-main);
+    color: var(--text-main);
+    line-height: 1.6;
+}
+
+/* Navigation (Header) */
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 5%;
+    position: sticky;
+    top: 0;
+    background-color: var(--olive-main);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    z-index: 1000;
+}
+
+.logo {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--header-text);
+    letter-spacing: 1px;
+}
+
+.logo span {
+    color: var(--accent);
+}
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    gap: 2rem;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: var(--header-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: color 0.3s;
+}
+
+.nav-links a:hover {
+    color: var(--accent);
+}
+
+/* Common Section Styles */
+section {
+    padding: 6rem 5%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.section-subtitle {
+    color: var(--accent);
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 2.5rem;
+    margin-bottom: 3rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+/* Hero Section */
+.hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4rem;
+    min-height: 80vh;
+}
+
+.hero-content {
+    flex: 1;
+}
+
+.availability {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.15); 
+    color: var(--accent);
+    padding: 6px 15px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--accent);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--accent);
+    border-radius: 50%;
+    animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.roles {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    letter-spacing: 1.5px;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.roles span {
+    color: var(--accent);
+    margin: 0 5px;
+}
+
+/* Fixed Name Heading (Single Line Focus) */
+.main-heading {
+    font-size: 3.5rem;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+    white-space: nowrap; 
+}
+
+.main-heading .highlight {
+    background: linear-gradient(90deg, #ffffff, #d4e157);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.bio {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    margin-bottom: 2.5rem;
+    max-width: 90%;
+    font-weight: 400;
+    line-height: 1.8;
+}
+
+/* Glowing Gradient Button and Social Icons */
+.hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.btn-explore {
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark)); 
+    color: var(--olive-dark); 
+    padding: 0.8rem 1.8rem;
+    text-decoration: none;
+    font-weight: 800;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 0 15px rgba(212, 225, 87, 0.4);
+}
+
+.btn-explore:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(212, 225, 87, 0.8);
+    background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+}
+
+.social-icons {
+    display: flex;
+    gap: 1rem;
+}
+
+.social-icons a {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    font-size: 1.3rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.social-icons a:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.icon-linkedin { background-color: var(--linkedin); color: #fff; }
+.icon-github { background-color: var(--github); color: #333; }
+.icon-email { background-color: var(--off-white); color: var(--email); }
+
+/* =========================================
+   Spinning "Live Glow" Edge Animation
+========================================= */
+.hero-image {
+    flex: 0.8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.image-wrapper {
+    position: relative;
+    width: 420px;
+    height: 420px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    z-index: 1;
+}
+
+.image-wrapper::before {
+    content: '';
+    position: absolute;
+    width: 104%;
+    height: 104%;
+    border-radius: 50%;
+    background: conic-gradient(transparent 30%, var(--accent-dark) 70%, var(--accent) 100%);
+    animation: spinActive 3s linear infinite;
+    z-index: -1;
+}
+
+.image-wrapper::after {
+    content: '';
+    position: absolute;
+    width: 104%;
+    height: 104%;
+    border-radius: 50%;
+    background: conic-gradient(transparent 30%, var(--accent-dark) 70%, var(--accent) 100%);
+    animation: spinActive 3s linear infinite;
+    filter: blur(15px);
+    z-index: -2;
+    opacity: 0.8;
+}
+
+@keyframes spinActive {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center; 
+    border-radius: 50%;
+    position: relative;
+    z-index: 2;
+    border: 6px solid var(--olive-main); 
+}
+
+.circle-ring {
+    display: none; 
+}
+
+
+/* =========================================
+   Toolkit Section (New Dark Green Cards Design) 
+========================================= */
+#toolkit {
+    background-color: #f7f9f6; /* Light background for the section */
+    border-radius: 24px;
+    padding: 5rem 5%;
+    margin: 3rem auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+}
+
+#toolkit .section-subtitle { 
+    color: var(--olive-main); 
+    font-weight: 800;
+}
+
+#toolkit h2 { 
+    color: #1a2315; 
+}
+
+#toolkit .card {
+    background-color: #183a22; /* Dark green matching the image */
+    border: none;
+    padding: 2.5rem;
+    border-radius: 16px;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+#toolkit .card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(24, 58, 34, 0.4);
+}
+
+#toolkit .card i {
+    font-size: 2.5rem;
+    color: #aed581; /* Light green accent for icons */
+    margin-bottom: 1.5rem;
+}
+
+#toolkit .card h3 {
+    font-size: 1.4rem;
+    margin-bottom: 1.2rem;
+    color: #ffffff; /* White card titles */
+}
+
+/* Updated Tags inside Toolkit - NO BACKGROUND, SIMPLE WHITE TEXT */
+#toolkit .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.2rem;
+    width: 100%;
+}
+
+#toolkit .tags span {
+    background: transparent; /* Removed background */
+    color: #ffffff;          /* Simple white text */
+    padding: 0;              /* Removed padding */
+    border: none;            /* Removed border */
+    font-size: 0.95rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* =========================================
+   Other Grids & Cards (General)
+========================================= */
+.grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.timeline {
+    max-width: 800px;
+    margin: 0 auto;
+    position: relative;
+    padding-left: 2rem;
+    border-left: 2px solid var(--accent);
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 2.5rem;
+}
+
+.timeline-dot {
+    position: absolute;
+    left: -2.4rem;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    background-color: var(--accent);
+    border-radius: 50%;
+}
+
+.timeline-content {
+    background: var(--olive-dark);
+    padding: 1.5rem 2rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.timeline-content h3 {
+    color: var(--text-main);
+    font-size: 1.3rem;
+    margin-bottom: 0.3rem;
+}
+
+.timeline-content h4 {
+    color: var(--accent);
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+
+.timeline-content p {
+    color: var(--text-muted);
+}
+
+/* Projects Specific */
+.project-card {
+    background-color: var(--olive-dark);
+    border: 1px solid var(--border-color);
+    padding: 2.5rem;
+    border-radius: 12px;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.project-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    border-color: var(--accent);
+}
+
+.project-card h3 {
+    color: var(--text-main);
+    margin-bottom: 1rem;
+    font-size: 1.4rem;
+}
+
+.project-card p {
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+    font-size: 1rem;
+}
+
+/* Standard tags for non-toolkit sections */
+.tags span {
+    display: inline-block;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-main);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+}
+
+.status {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 1.2rem;
+}
+
+.status.completed {
+    background: rgba(212, 225, 87, 0.2);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.status.progress {
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--text-main);
+    border: 1px solid var(--text-main);
+}
+
+.project-link {
+    text-decoration: none;
+    color: var(--accent);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.project-link:hover {
+    color: var(--text-main);
+}
+
+/* Education Section */
+.edu-item {
+    background-color: var(--olive-dark);
+    border: 1px solid var(--border-color);
+    padding: 2rem;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.edu-item i {
+    font-size: 2.2rem;
+    color: var(--accent);
+    margin-bottom: 1rem;
+}
+
+.edu-item h3 {
+    font-size: 1.2rem;
+    margin-bottom: 0.3rem;
+    color: var(--text-main);
+}
+
+.edu-item p {
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+footer {
+    text-align: center;
+    padding: 2.5rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.95rem;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero {
+        flex-direction: column-reverse;
+        text-align: center;
+        padding-top: 2rem;
+    }
+    .main-heading {
+        white-space: normal;
+        font-size: 2.8rem;
+    }
+    .bio {
+        margin: 0 auto 2.5rem auto;
+    }
+    .hero-actions {
+        justify-content: center;
+    }
+    .nav-links {
+        display: none;
+    }
+    .image-wrapper {
+        width: 300px;
+        height: 300px;
+    }
+}
