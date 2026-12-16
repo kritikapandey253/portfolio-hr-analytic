@@ -388,6 +388,16 @@
       border-radius: 20px;
     }
 
+    /* SKILLS & AI TOOLKIT */
+    .skills-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:22px; max-width:1100px; margin:0 auto; }
+    .skill-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:18px; padding:24px 24px 20px; transition:all .25s ease; }
+    .skill-card:hover { transform:translateY(-4px); border-color:var(--neon-mint); }
+    .skill-card.ai { border-color:var(--neon-mint); box-shadow:0 0 22px rgba(15,252,190,0.18); }
+    .skill-card h3 { font-size:17px; color:#fff; margin-bottom:6px; display:flex; align-items:center; gap:10px; }
+    .skill-card h3 i { color:var(--neon-mint); }
+    .skill-card p { color:var(--text-muted); font-size:13.5px; margin-bottom:14px; }
+    .skill-card .tags { margin-bottom:0; }
+
     /* CERTIFICATES SECTION: EXACT CLEAN 4-5 COLUMN GRID LIKE PHOTO */
     .cert-grid {
       display: grid;
@@ -662,6 +672,7 @@
     <div class="logo"><span class="accent-dot"></span> Kritika Pandey</div>
     <ul class="nav-links">
       <li><a href="#home">Home</a></li>
+      <li><a href="#skills">Skills</a></li>
       <li><a href="#projects">Projects</a></li>
       <li><a href="#certificates">Certificates</a></li>
       <li><a href="#experience">Experience</a></li>
@@ -674,10 +685,10 @@
     <div class="hero-content">
       <div class="badge">⚡ 3+ Years of Experience</div>
       <h1>Hi, I'm <span class="highlight">Kritika Pandey</span></h1>
-      <h2>HR Analyst • HR Executive • Recruitment • Operations</h2>
+      <h2>HR & People Analytics • AI Agents & Automation • Recruitment • Operations</h2>
       <p class="location-text"><i class="fas fa-map-marker-alt"></i> Navi Mumbai, Maharashtra, India</p>
       <p class="bio-desc">
-        Passionate about bridging people needs with data-driven strategy. Specialized in HR Analytics, Talent Acquisition, Workforce Dashboards (Power BI & Advanced Excel), and Employee Lifecycle Management.
+        Passionate about bridging people needs with data-driven strategy. Specialized in HR Analytics, Talent Acquisition, Workforce Dashboards (Power BI, Tableau & Advanced Excel), Employee Lifecycle Management, and AI agents built with n8n, Claude, ChatGPT and Gemini.
       </p>
       
       <div class="cta-buttons">
@@ -717,6 +728,45 @@
       <div class="kpi-icon"><i class="fas fa-graduation-cap"></i></div>
       <h3>MBA</h3>
       <p>HR & Marketing</p>
+    </div>
+  </section>
+
+  <!-- Skills & AI Toolkit -->
+  <section id="skills" class="section">
+    <div class="section-header">
+      <span class="sub-title">What I Work With</span>
+      <h2 class="section-title">Skills & AI Toolkit</h2>
+      <p class="section-desc">HR domain expertise, analytics and BI, plus generative AI and LLM tools I use to build agents and automate analysis.</p>
+    </div>
+    <div class="skills-grid">
+      <div class="skill-card ai">
+        <h3><i class="fas fa-robot"></i> Generative AI & LLMs</h3>
+        <p>Building AI agents and automated analytics workflows, like IntelliDash AI.</p>
+        <div class="tags">
+          <span>Claude</span><span>ChatGPT</span><span>Google Gemini</span><span>Custom GPTs</span><span>Gemini Gems</span><span>LLMs</span><span>Prompt Engineering</span><span>AI Agents</span><span>n8n Automation</span><span>Human-in-the-Loop</span>
+        </div>
+      </div>
+      <div class="skill-card">
+        <h3><i class="fas fa-chart-pie"></i> Business Intelligence</h3>
+        <p>Interactive dashboards and KPI reporting for HR and business teams.</p>
+        <div class="tags">
+          <span>Power BI</span><span>DAX</span><span>Power Query</span><span>Tableau</span><span>Advanced Excel</span><span>Pivot Tables</span><span>KPI Reporting</span>
+        </div>
+      </div>
+      <div class="skill-card">
+        <h3><i class="fas fa-database"></i> Data & Programming</h3>
+        <p>Cleaning, querying and analysing data end to end.</p>
+        <div class="tags">
+          <span>SQL</span><span>MySQL</span><span>Python</span><span>Pandas</span><span>NumPy</span><span>EDA</span><span>Statistical Analysis</span>
+        </div>
+      </div>
+      <div class="skill-card">
+        <h3><i class="fas fa-users"></i> HR & People Analytics</h3>
+        <p>3+ years across the employee lifecycle, now driven by data.</p>
+        <div class="tags">
+          <span>Attrition Analysis</span><span>Workforce Planning</span><span>Talent Acquisition</span><span>HRMS</span><span>Payroll & Compliance</span><span>HR MIS</span>
+        </div>
+      </div>
     </div>
   </section>
 
