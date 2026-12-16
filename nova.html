@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Interview Simulator · Nova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: calm, exacting interviewer; feels like a real panel, not a quiz game
+   IDEA: an interview evaluation sheet from a hiring office: ruled rows, margin verdicts
+   PICTURE: the working tool itself: question sheet, live scoring, ruled scorecard table
+   COLOUR and TYPE: stone ground, white panels, black ink, brick accent; Schibsted Grotesk
+   LAYOUT: one column sheet up to 1000px, stepper on top, verdict column on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5f5a54,#a7a097);--rule:light-dark(#d3cec7,#3b3631);--brick:light-dark(#c8371e,#ec6248);--soft:light-dark(#f4f1ec,#2a2622);--ok:light-dark(#1f5f4a,#6cc3a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px;font-weight:700}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px}.mute{color:var(--mute)}.small{font-size:14px}
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+.steps{display:flex;gap:0;border:1px solid var(--ink);border-radius:999px;overflow:hidden;font-size:14px;font-weight:500}
+.steps span{padding:8px 16px;white-space:nowrap}.steps span.on{background:var(--ink);color:var(--bg)}
+.status{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}.dot.live{background:var(--ok)}
+.sheet{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:clamp(18px,3vw,36px);box-shadow:0 1px 0 var(--rule),0 12px 30px -22px #0006}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:11px 12px;min-height:44px}
+textarea{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px;line-height:1.5;min-height:220px;resize:vertical}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+button{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:10px 20px;border-radius:4px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--brick);border-color:var(--brick);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-size:14px;font-weight:500;color:var(--mute);border-bottom:2px solid var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:44px;padding:0 6px;font-weight:500;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:var(--bg)}
+.skillname{font-weight:700;font-size:18px}
+.chk{width:22px;height:22px;min-height:0;accent-color:var(--brick)}
+.tag{display:inline-block;font-size:13px;font-weight:500;border:1px solid var(--rule);border-radius:999px;padding:2px 10px;margin-right:6px;white-space:nowrap}
+.tag:empty{display:none}.tag.b{border-color:var(--brick);color:var(--brick)}
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:14px}
+.prog{height:4px;background:var(--rule);border-radius:2px;margin:0 0 22px;overflow:hidden}.prog i{display:block;height:100%;background:var(--brick);transition:width .4s}
+.q{font-size:clamp(19px,2.4vw,23px);line-height:1.4;font-weight:500;margin:0 0 18px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.hint{background:var(--soft);border-left:3px solid var(--ink);padding:10px 14px;margin:0 0 14px;font-size:15px}
+.fb{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;margin-top:22px;padding-top:22px;border-top:2px solid var(--ink)}
+.score{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.score small{font-size:22px;color:var(--mute)}
+.fb ul{margin:4px 0 14px;padding-left:20px}
+.ideal{background:var(--soft);padding:12px 14px;border-radius:4px;white-space:pre-wrap;font-size:15px}
+.big{font-size:clamp(60px,10vw,104px);font-weight:800;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:end;margin-bottom:26px}
+.bar{height:12px;background:var(--soft);border:1px solid var(--rule);border-radius:2px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}.bar i.w{background:var(--brick)}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brick)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.wk td:first-child{font-weight:800;font-size:20px;white-space:nowrap;width:90px}
+.wk ul{margin:4px 0 0;padding-left:18px}
+.load{display:flex;gap:12px;align-items:center;padding:30px 0}
+.spin{width:22px;height:22px;border:3px solid var(--rule);border-top-color:var(--brick);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.prog i{transition:none}}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+.err{color:var(--brick);font-size:15px}
+/* Meeting room: an original video-call layout (no third-party branding) */
+.meet{position:fixed;inset:0;z-index:20;background:#121110;color:#eeeae4;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ --bg:#121110;--panel:#1d1b19;--ink:#eeeae4;--mute:#a7a097;--rule:#38332e;--soft:#292521;--brick:#ec6248;--ok:#6cc3a4}
+.mtop{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;padding:12px 16px}
+.mtitle{font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px}
+.mtitle i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.mbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:12px;padding:0 12px;min-height:0}
+.vid{position:relative;border-radius:14px;overflow:hidden;background:#2a2622;min-height:0;transition:box-shadow .2s}
+.vid>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vid[data-state=speak]{box-shadow:inset 0 0 0 3px var(--ok)}
+.plate{position:absolute;left:12px;top:12px;background:#000a;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:500;display:flex;gap:8px;align-items:center}
+.plate small{color:#cfc8be;font-weight:400}
+.eqz{display:inline-flex;gap:2px;align-items:end;height:12px}.eqz b{width:3px;height:4px;background:var(--ok);border-radius:1px}
+.vid[data-state=speak] .eqz b{animation:eq .4s ease-in-out infinite alternate}.eqz b:nth-child(2){animation-delay:.15s}.eqz b:nth-child(3){animation-delay:.3s}
+@keyframes eq{to{height:12px}}
+.cap{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,calc(100% - 32px));background:#000b;border-radius:8px;padding:10px 14px;font-size:17px;line-height:1.45;max-height:34%;overflow:auto;text-align:center}
+.cap:empty{display:none}
+.self{position:absolute;right:14px;bottom:14px;width:clamp(120px,20%,220px);aspect-ratio:16/10;border-radius:10px;background:#3a3531;border:2px solid #0006;display:grid;place-items:center;box-shadow:0 8px 20px #0007}
+.self .ini{width:46%;aspect-ratio:1;border-radius:50%;background:#c8371e;color:#fff;display:grid;place-items:center;font-weight:800;font-size:clamp(16px,2.4vw,26px)}
+.self span{position:absolute;left:8px;bottom:6px;font-size:13px}
+.self.talk{border-color:var(--ok)}.self.talk .ini{box-shadow:0 0 0 4px #6cc3a466}
+.vid .cap{bottom:16px}.vid.hasself .cap{width:min(760px,calc(100% - 40px - clamp(120px,20%,220px)));left:calc(50% - clamp(60px,10%,110px))}
+.conn{position:absolute;inset:0;display:grid;place-items:center;background:#121110cc;text-align:center;font-size:16px}
+.side{background:var(--panel);border-radius:14px;display:flex;flex-direction:column;min-height:0;padding:12px}
+.side h3{margin:2px 4px 10px;font-size:15px}
+.side .log{flex:1;max-height:none;margin:0 0 10px}
+.side textarea{min-height:92px;font-size:15px}
+.side .row{margin-top:8px}
+.mbar{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px}
+.cb{display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:0;background:#2e2a26;color:#eeeae4;font-weight:500;font-size:14px;min-height:48px;padding:0 18px}
+.cb svg{width:20px;height:20px;flex:none}
+.cb.on{background:var(--ok);color:#10201a}.cb.off{background:#4a2a24}
+.cb.leave{background:#d93a1f;color:#fff;font-weight:700}
+.cb:disabled{opacity:.4}
+.meet .fb{grid-template-columns:1fr;gap:6px}.meet .score{font-size:44px}
+/* Interviewer tile: professional video-call look */
+.vid{background:radial-gradient(120% 90% at 50% 35%,#2b3442 0%,#171b22 70%)}
+#bot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding-bottom:4%}
+#bot .halo{position:relative;width:min(36%,42vh);aspect-ratio:1;border-radius:50%}
+#bot .halo::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid transparent;transition:border-color .2s}
+#bot .halo::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--ok);opacity:0}
+#bot svg{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 18px 50px -18px #000c}
+.vid[data-state=speak] #bot .halo::before{border-color:var(--ok)}
+.vid[data-state=speak] #bot .halo::after{animation:ring 1.2s ease-out infinite}
+.vid[data-state=listen] #bot .halo::before{border-color:#6c8cc3}
+#bot .eye{transform-box:fill-box;transform-origin:center;animation:blink 6s infinite}
+#bot .mo{opacity:0;transform-box:fill-box;transform-origin:center}
+.vid[data-state=speak] #bot .smile{opacity:0}
+.vid[data-state=speak] #bot .mo{opacity:1;animation:talk2 .22s ease-in-out infinite alternate}
+.vid[data-state=think] #bot .eye{animation:look 2.2s ease-in-out infinite}
+#bot .who{text-align:center;white-space:nowrap;color:#eef1f5}
+#bot .who b{display:block;font-size:17px}#bot .who span{font-size:13px;color:#b9c2cf}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.12);opacity:0}}
+@keyframes talk2{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes look{0%,100%{transform:translate(0,0)}50%{transform:translate(1.5px,-1px)}}
+@media(prefers-reduced-motion:reduce){#bot *,#bot .halo::after{animation:none!important}}
+@keyframes s{to{transform:rotate(1turn)}}
+.comm{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.voicebox{border:1px solid var(--brick);border-radius:6px;padding:12px 14px;margin:14px 0 0;background:var(--soft)}
+.log{overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 6px;min-height:120px}
+.msg{max-width:90%;padding:9px 13px;border-radius:12px;font-size:15px;white-space:pre-wrap;line-height:1.45}
+.msg .who{display:block;font-size:12px;font-weight:700;opacity:.7;margin-bottom:2px}
+.msg.bot{background:var(--soft);align-self:flex-start;border-top-left-radius:2px}
+.msg.you{background:var(--ink);color:var(--bg);align-self:flex-end;border-top-right-radius:2px}
+.msg.card{max-width:100%;align-self:stretch;background:#161412;border:1px solid var(--rule);white-space:normal}
+.msg.card .fb{margin-top:0;padding-top:4px;border-top:0}
+.mic.on{background:var(--ok)}
+#partial{font-size:14px;color:var(--mute);min-height:18px;margin:6px 0 0;font-style:italic}
+@media(max-width:820px){.mbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.vid{aspect-ratio:16/10}.cb .lb{display:none}.cb{padding:0 14px}.cap{display:none}.self{width:96px}.self span{display:none}.mbar{gap:8px;padding:10px}}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.jt{font-weight:700;font-size:17px}.pay{font-weight:700;font-size:15px;margin-top:4px;color:var(--ok)}.jsec{margin-top:24px}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--ink);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:700;white-space:nowrap}
+.ck{display:inline-flex;align-items:center;gap:6px;margin:0 6px 0 0;font-weight:500}
+.jobcta{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;border:1px solid var(--rule);background:var(--soft);border-radius:6px;padding:14px 16px;margin-bottom:22px}
+.paste{margin-top:26px;border-top:1px solid var(--rule);padding-top:14px}.paste summary{cursor:pointer;font-weight:700;min-height:32px}
+.prepbox{margin-top:28px;padding-top:22px;border-top:2px solid var(--ink)}
+.pq li{margin-bottom:12px}
+@media(max-width:600px){.job{grid-template-columns:1fr}}
+.hide{display:none!important}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:700px){.fb{grid-template-columns:1fr;gap:10px}.hero{grid-template-columns:1fr}.steps span{padding:7px 11px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px;font-weight:500}.stack td:empty{display:none}.num{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="band" id="hdr"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>AI Interview Simulator</h1>
+      <p class="mute">Search jobs across industries and prepare for each vacancy from its actual job description: tailored lessons, realistic voice interviews, salary discussion, scoring and a learning roadmap.</p>
+    </div>
+    <div>
+      <div class="steps" id="steps"><span>Jobs</span><span class="on">Setup</span><span>Interview</span><span>Scorecard</span></div>
+      <div class="status" style="margin-top:10px"><i class="dot" id="dot"></i><span id="mode">Checking for the AI interviewer…</span></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+
+<!-- SETUP -->
+<section class="sheet hide" id="vJobs">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Find jobs in your domain</h2><button id="bJobsBack">Back to setup</button></div>
+  <p class="mute small" style="margin-top:8px">Search across job families and accessible job sources. Choose any vacancy and Nova analyses its job description, teaches the required skills and runs a realistic role-specific interview. Coverage depends on source access; not every listing publishes salary or a readable JD.</p>
+  <div class="grid" style="margin:16px 0">
+    <div><label for="fJSector">Industry / job family</label><select id="fJSector"><option value="all">All industries and occupations</option><option>HR & Recruitment</option><option>Banking & Financial Services</option><option>Finance, Accounting & Audit</option><option>Marketing, Advertising & PR</option><option>Sales & Business Development</option><option>Data, Analytics & AI</option><option>IT, Software & Engineering</option><option>Operations & Administration</option><option>Customer Service & BPO</option><option>Healthcare & Pharmaceuticals</option><option>Education & Training</option><option>Legal & Compliance</option><option>Manufacturing & Quality</option><option>Logistics & Supply Chain</option><option>Hospitality, Travel & Aviation</option><option>Construction & Real Estate</option><option>Design, Media & Creative</option><option>Research & Science</option><option>Consulting & Project Management</option><option>Retail & E-commerce</option><option>Other / niche occupations</option></select></div>
+    <div><label for="fJQ">Job title or keywords (optional)</label><input id="fJQ" placeholder="Any job title, skill or keyword"></div>
+    <div><label for="fJL">Location</label><input id="fJL" value="India"></div>
+    <div><label for="fJDays">Posted within</label><select id="fJDays"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></div>
+  </div>
+  <div class="row small" style="margin-bottom:14px"><span class="mute">Sources:</span>
+    <label class="ck"><input type="checkbox" class="chk" id="src_in" checked> Indeed (with salary)</label>
+    <label class="ck"><input type="checkbox" class="chk" id="src_bd" checked> Company career pages</label>
+    <label class="ck"><input type="checkbox" class="chk" id="src_li" checked> LinkedIn</label>
+    <label class="ck"><input type="checkbox" class="chk" id="src_nk" checked> Naukri</label>
+    <label class="ck"><input type="checkbox" class="chk" id="src_more" checked> Other portals (Glassdoor, Foundit, Shine, Wellfound, Cutshort, Instahyre)</label></div>
+  <div class="row"><button class="pri" id="bJSearch">Search jobs</button><span class="note" id="jNote" style="margin:0"></span></div>
+  <div id="jRes"></div>
+  <details class="paste"><summary>Already have a job description? Paste it instead</summary>
+    <div class="grid" style="margin:12px 0"><div><label for="fPasteTitle">Job title</label><input id="fPasteTitle" placeholder="Data Analyst"></div><div><label for="fPasteCo">Company</label><input id="fPasteCo" placeholder="Company name"></div></div>
+    <label for="fPasteTxt">Job description</label><textarea id="fPasteTxt" style="font-family:inherit;min-height:160px"></textarea>
+    <div class="row" style="margin-top:10px"><button id="bPasteJD">Use this job description</button><span class="err" id="pasteErr"></span></div></details>
+  <div id="prep"></div>
+</section>
+
+<section class="sheet" id="vSetup">
+  <div class="jobcta"><div><b>Preparing for a real job?</b><br><span class="mute small">Find live openings in your domain on Indeed, LinkedIn, Naukri and company career pages, and practise with questions from the job description.</span></div><button id="bFindJobs">Find jobs</button></div>
+  <div class="voicebox hide" id="voiceHint" style="margin:0 0 18px"><b>Voice answers need voice mode.</b> <span class="small">This n8n link blocks the microphone for security, so spoken answers can't work here. Download voice mode, open the file in Chrome and allow the microphone. The interviewer, scoring and job search still run on your n8n workflow.</span><div class="row" style="margin-top:10px"><button class="pri" id="bVoiceDl">Download voice mode</button><span class="small mute">Typed answers work here as they are.</span></div></div>
+  <div class="hint hide" id="jdBanner">This interview is tailored to <b id="jdName"></b>. <button id="bJDClear" style="min-height:36px;padding:4px 12px;margin-left:8px;font-size:14px">Clear</button></div>
+  <details class="paste" style="margin:0 0 22px;padding-top:0;border-top:0"><summary>Preparing for a specific job? Add its job description (optional)</summary>
+  <p class="mute small" style="margin-top:8px">Only if you are preparing for a specific vacancy: paste its job description and the interviewer asks only about what that job needs, like a real panel. Leave it closed for a general interview on your role and skills below.</p>
+  <div class="grid" style="margin:12px 0 10px"><div><label for="fSetupCo">Company (optional)</label><input id="fSetupCo" placeholder="Company name"></div></div>
+  <label for="fSetupJD">Job description</label><textarea id="fSetupJD" style="font-family:inherit;min-height:150px" placeholder="Paste the full JD here: responsibilities, required skills, tools, experience"></textarea>
+  </details>
+  <h2>Candidate profile</h2>
+  <p class="mute small">Rate yourself honestly: questions get harder as the rating goes up, and the scorecard compares your rating with how you actually did.</p>
+  <div class="grid" style="margin:18px 0 22px">
+    <div><label for="fName">Name</label><input id="fName" placeholder="Priya Sharma" autocomplete="name"></div>
+    <div><label for="fDomain">Domain</label><select id="fDomain"></select></div>
+    <div><label for="fRole">Target role</label><input id="fRole" list="roleList" value="Data Analyst" placeholder="Type any role"><datalist id="roleList"></datalist></div>
+    <div><label for="fExp">Experience</label><select id="fExp"><option>Fresher</option><option selected>0–2 years</option><option>2–5 years</option><option>5+ years</option></select></div>
+    <div><label for="fN">Questions per skill</label><select id="fN"><option>2</option><option selected>3</option><option>4</option></select></div>
+    <div><label for="fDom">Industry focus (optional)</label><input id="fDom" placeholder="E-commerce, fintech, healthcare…"></div>
+    <div><label for="fLang">Interview language</label><select id="fLang"><option>English</option><option>Hinglish</option></select></div>
+  </div>
+  <h2>Your interviewer</h2>
+  <p class="mute small">Your interviewer joins you on a video-call style screen, speaks each question aloud, listens to your spoken or typed answer, probes vague answers with follow-ups, and tracks how you communicate: pace, filler words and answer length.</p>
+  <div class="grid" style="margin:14px 0 22px">
+    <div><label for="fPersona">Interviewer</label><select id="fPersona"><option value="nova">Nova Mehta · Senior Hiring Manager</option><option value="arjun">Arjun Rao · Technical Lead</option><option value="priya">Priya Nair · HR Business Partner</option></select></div>
+    <div><label for="fStyle">Interviewer style</label><select id="fStyle"><option>Friendly mentor</option><option selected>Professional</option><option>Tough panel</option></select></div>
+    <div><label for="fFb">Feedback</label><select id="fFb"><option value="each">After each answer (practice)</option><option value="end">Only at the end (real interview)</option></select></div>
+    <div><label for="fFol">Follow-up questions</label><select id="fFol"><option value="1">On, when an answer is vague</option><option value="0">Off</option></select></div>
+    <div><label for="fHRR">HR round (salary package, notice period)</label><select id="fHRR"><option value="1">Include at the end</option><option value="0">Skip</option></select></div>
+    <div><label for="fVoice">Voice</label><select id="fVoice"><option value="">Best available for the interviewer</option></select></div>
+    <div><label for="fHands">Answer mode</label><select id="fHands"><option value="0">Click Speak, or type</option><option value="1">Hands-free: listens after each question, sends when you pause</option></select></div>
+    <div><label for="fRate">Speaking speed</label><select id="fRate"><option value="0.9">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></div>
+  </div>
+  <table class="stack" id="skillTbl">
+    <thead><tr><th>Skill</th><th>Self-rating (1 beginner – 5 expert)</th><th>Include</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="row" style="margin-top:12px"><input id="fAddSkill" placeholder="Add a skill to test, e.g. Tableau, Talent acquisition" style="flex:1 1 240px"><button id="bAddSkill">Add skill</button></div>
+  <div class="row" style="margin-top:22px">
+    <button class="pri" id="bStart">Join interview call</button>
+    <span class="err" id="setupErr"></span>
+  </div>
+  <p class="note" id="setupNote"></p>
+</section>
+
+<!-- INTERVIEW -->
+
+
+<!-- RESULTS -->
+<section class="sheet hide" id="vRes">
+  <div id="resLoad" class="load"><i class="spin"></i><span>Scoring your interview and building your roadmap…</span></div>
+  <div id="resBox" class="hide"></div>
+</section>
+
+</div></div>
+
+<section class="meet hide" id="vInt" aria-label="Interview call">
+  <div class="mtop">
+    <div class="mtitle"><i></i><span id="mTitle">Data Analyst Interview · Round 1</span></div>
+    <div class="row small"><span class="tag b" id="qSkill">Warm-up</span><span class="tag" id="qDiff"></span><span class="tag" id="qType"></span><span class="mute" id="qCount"></span><span class="timer" id="qTimer">0:00</span></div>
+  </div>
+  <div class="mbody">
+    <div class="vid hasself" id="vid" data-state="idle">
+      <div id="bot" aria-hidden="true"></div>
+      <div class="plate"><span class="eqz" aria-hidden="true"><b></b><b></b><b></b></span><span id="botName">Nova Mehta</span> <small id="botSt">Ready</small></div>
+      <div class="cap" id="bubble" aria-live="polite"></div>
+      <div class="self" id="selfTile"><div class="ini" id="selfIni">P</div><span>You · camera off</span></div>
+      <div class="conn" id="genLoad"><div><i class="spin" style="display:inline-block"></i><p style="margin-top:12px">Connecting to your interviewer…<br><span class="mute small">Preparing questions for your profile</span></p></div></div>
+    </div>
+    <aside class="side" aria-label="Interview chat">
+      <h3>Interview chat</h3>
+      <div class="log" id="log"></div>
+      <label for="ans" class="small mute">Type your answer, or use the mic. Ctrl + Enter sends.</label>
+      <textarea id="ans" spellcheck="false"></textarea>
+      <p id="partial"></p>
+      <div class="row"><button class="pri" id="bSubmit" style="flex:1">Send answer</button></div>
+    </aside>
+  </div>
+  <div class="mbar" role="toolbar" aria-label="Call controls">
+    <button class="cb mic hide" id="bMic" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lb" id="micTxt">Speak</span></button>
+    <button class="cb" id="bCC" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3"/></svg><span class="lb">Captions</span></button>
+    <button class="cb" id="bMute" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span class="lb" id="muteTxt">Voice on</span></button>
+    <button class="cb" id="bRepeat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span class="lb">Repeat</span></button>
+    <button class="cb" id="bHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3Z"/></svg><span class="lb">Hint</span></button>
+    <button class="cb" id="bSkip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l9 7-9 7ZM18 5v14"/></svg><span class="lb">Skip</span></button>
+    <button class="cb leave" id="bEnd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 14c5-4.5 13-4.5 18 0l-2.5 3-3.5-1.5v-2.5a10 10 0 0 0-6 0v2.5L5.5 17Z"/></svg><span class="lb">Leave</span></button>
+  </div>
+  <div class="hide"><i id="qProg"></i></div>
+</section>
+
+<script>
+{
+const RAW='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+let SANDBOX=false;try{localStorage.length}catch(e){SANDBOX=true}
+const PERS={
+ nova:{name:'Nova Mehta',first:'Nova',title:'Senior Hiring Manager',g:'f',skin:'#e3b18f',skinD:'#c48d6c',hair:'#2b211c',suit:'#1d2d44',lapel:'#16233a',bg:'#3a4a5e',pitch:1.02,vre:/female|neerja|heera|veena|zira|samantha|swara|kalpana|aditi|raveena|google uk english female|google us english/i},
+ arjun:{name:'Arjun Rao',first:'Arjun',title:'Technical Lead',g:'m',skin:'#c98f6c',skinD:'#a8714f',hair:'#1a1514',suit:'#2c2f33',lapel:'#202326',bg:'#33473f',pitch:.95,vre:/male|prabhat|ravi|hemant|madhur|david|daniel|mark|rishi|google uk english male/i},
+ priya:{name:'Priya Nair',first:'Priya',title:'HR Business Partner',g:'f',skin:'#b87b58',skinD:'#965f40',hair:'#161110',suit:'#4b2732',lapel:'#3b1e27',bg:'#4a3d52',pitch:1.05,vre:/female|neerja|heera|veena|zira|samantha|swara|kalpana|aditi|raveena|google uk english female|google us english/i}
+};
+const PER=()=>PERS[(typeof S!=='undefined'&&S&&S.cfg&&S.cfg.persona)||(document.getElementById('fPersona')||{}).value]||PERS.nova;
+const avatarSVG=p=>`<div class="halo"><svg viewBox="0 0 200 200"><defs><clipPath id="cc"><circle cx="100" cy="100" r="100"/></clipPath><linearGradient id="bgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg}"/><stop offset="1" stop-color="#1b222c"/></linearGradient></defs><g clip-path="url(#cc)"><rect width="200" height="200" fill="url(#bgg)"/>${p.g==='f'?`<path d="M58 100c-2-42 16-66 42-66s45 24 43 66l2 50c0 10-8 18-18 18H74c-10 0-18-8-18-18z" fill="${p.hair}"/>`:''}<path d="M87 126h26v24c0 9-26 9-26 0z" fill="${p.skinD}"/><path d="M26 204c3-36 32-56 74-56s71 20 74 56z" fill="${p.suit}"/><path d="M84 148l16 30 16-30-6-5H90z" fill="#eef0f2"/><path d="M84 148l-15 9 24 47h9zM116 148l15 9-24 47h-9z" fill="${p.lapel}"/><ellipse cx="70.5" cy="101" rx="5" ry="8" fill="${p.skinD}"/><ellipse cx="129.5" cy="101" rx="5" ry="8" fill="${p.skinD}"/><ellipse cx="100" cy="98" rx="29" ry="36" fill="${p.skin}"/>${p.g==='f'?`<path d="M70 96c-1-28 13-44 32-44 19 0 31 15 31 38-13-2-24-9-30-19-6 12-17 20-33 25z" fill="${p.hair}"/>`:`<path d="M71 93c-3-27 11-42 30-42 20 0 32 14 29 39-3-9-8-15-14-18-12 7-27 9-45 21z" fill="${p.hair}"/>`}<path d="M84 87q6-3.5 12 0M104 87q6-3.5 12 0" stroke="${p.hair}" stroke-width="2.4" fill="none" stroke-linecap="round"/><g class="eye"><ellipse cx="90" cy="97" rx="2.8" ry="3.2" fill="#241d1a"/></g><g class="eye"><ellipse cx="110" cy="97" rx="2.8" ry="3.2" fill="#241d1a"/></g><path d="M100 100l-2.6 10q2.6 1.8 5.2 0" stroke="${p.skinD}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path class="smile" d="M92.5 119q7.5 4.5 15 0" stroke="#86463f" stroke-width="2.3" fill="none" stroke-linecap="round"/><ellipse class="mo" cx="100" cy="120" rx="5" ry="3.2" fill="#6e322d"/></g></svg></div><div class="who"><b>${p.name}</b><span>${p.title}</span></div>`;
+const drawBot=()=>{const p=PER();document.getElementById('bot').innerHTML=avatarSVG(p);document.getElementById('botName').textContent=p.name};
+const dlFile=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+const FILL=/\b(um+|uh+|erm|hmm+|like|basically|actually|you know|i mean|sort of|kind of|matlab|toh|na)\b/gi;
+const commStats=(text,heard)=>{const w=text.trim().split(/\s+/).filter(Boolean).length,f=(text.match(FILL)||[]).length,dur=heard&&heard.first&&heard.last>heard.first?(heard.last-heard.first)/1000:0;return {words:w,fillers:f,fper100:w?Math.round(100*f/w):0,wpm:dur>=4?Math.round(w/(dur/60)):null,spoken:!!(heard&&heard.first)}};
+/* Domains: each brings its own roles and skills; "Other" lets the candidate type any role and skills */
+const DOMAINS={
+ da:{name:'Data Analytics',q:'Data Analyst',roles:['Junior Data Analyst','Data Analyst','Senior Data Analyst','BI / Power BI Analyst','MIS Executive'],skills:['SQL','Python','Excel','Power BI']},
+ hr:{name:'Human Resources (HR)',q:'HR Executive',roles:['HR Executive','HR Recruiter / Talent Acquisition','HR Generalist','Payroll & Compliance Executive','HR Business Partner','HR Manager'],skills:['Recruitment','Payroll & HR Operations','Labour Law & Compliance','Employee Relations','HR Analytics & Excel']},
+ ba:{name:'Business Analyst',q:'Business Analyst',roles:['Business Analyst','Associate Business Analyst','Product Analyst','Functional Consultant'],skills:['Requirements & Documentation','Process Mapping','SQL','Excel','Stakeholder Management']},
+ dm:{name:'Digital Marketing',q:'Digital Marketing Executive',roles:['Digital Marketing Executive','SEO Executive','Performance Marketing Specialist','Social Media Manager'],skills:['SEO','Performance Ads','Social Media','Content Marketing','Google Analytics']},
+ fin:{name:'Finance & Accounts',q:'Accountant',roles:['Accounts Executive','Accountant','Financial Analyst','Audit Associate'],skills:['Accounting & Tally','GST & TDS','Excel','Financial Analysis','Audit & Compliance']},
+ sales:{name:'Sales & Business Development',q:'Business Development Executive',roles:['Business Development Executive','Inside Sales Executive','Key Account Manager','Sales Manager'],skills:['Prospecting','Product Pitch','Negotiation','CRM','Target Planning']},
+ dev:{name:'Software Development',q:'Software Developer',roles:['Software Developer','Frontend Developer','Backend Developer','Full Stack Developer'],skills:['DSA','Programming (Java/Python)','Web Development','Databases','System Design']},
+ other:{name:'Other (type your own)',q:'',roles:[],skills:[]}
+};
+let DOM='da',EXTRA={};
+const domainSkills=d=>[...(DOMAINS[d].skills),...(EXTRA[d]||[])];
+let SKILLS=domainSkills('da');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DL=['','Easy','Medium','Hard'];
+
+/* Offline question bank: used when the AI interviewer isn't available. k = key points (| = alternatives) */
+const BANK=[
+{s:'SQL',d:1,t:'Concept',topic:'Joins',q:'Explain INNER JOIN, LEFT JOIN and FULL OUTER JOIN. When does a LEFT JOIN give you NULLs?',h:'Think about which table keeps all of its rows.',k:['inner','left','null','match','full|outer'],a:'INNER JOIN returns only rows with a match in both tables. LEFT JOIN keeps every row from the left table and fills the right-side columns with NULL where there is no match. FULL OUTER JOIN keeps all rows from both sides, with NULLs wherever either side has no match. Example: customers LEFT JOIN orders shows customers who never ordered with NULL order columns.'},
+{s:'SQL',d:1,t:'Coding',topic:'Aggregation',q:'What is the difference between WHERE and HAVING? Using orders(order_id, customer_id, order_date, amount), find customers with more than 5 orders.',h:'One filters rows, the other filters groups.',k:['where','having','group by','count','row|aggregate|group'],a:'WHERE filters individual rows before grouping; HAVING filters groups after aggregation.\n\nSELECT customer_id, COUNT(*) AS orders\nFROM orders\nGROUP BY customer_id\nHAVING COUNT(*) > 5;'},
+{s:'SQL',d:2,t:'Coding',topic:'Window functions',q:'From sales(region, rep, revenue), return the top 2 reps by revenue in each region.',h:'A window function numbered within each region.',k:['row_number|rank|dense_rank','partition by','order by','desc','<= 2|<=2|< 3|cte|with'],a:'WITH r AS (\n  SELECT region, rep, revenue,\n         DENSE_RANK() OVER (PARTITION BY region ORDER BY revenue DESC) AS rk\n  FROM sales)\nSELECT * FROM r WHERE rk <= 2;\n\nUse ROW_NUMBER if ties must be broken, DENSE_RANK to keep ties.'},
+{s:'SQL',d:2,t:'Coding',topic:'Data quality',q:'users(user_id, email, created_at) has duplicate emails. How do you find them and keep only the earliest record per email?',h:'Number rows within each email by date.',k:['row_number','partition by','email','order by created_at|created_at','delete|cte|duplicate'],a:'Find: SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT(*) > 1;\n\nKeep earliest:\nWITH d AS (\n  SELECT user_id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY created_at) rn FROM users)\nDELETE FROM users WHERE user_id IN (SELECT user_id FROM d WHERE rn > 1);'},
+{s:'SQL',d:3,t:'Coding',topic:'Cohort retention',q:'Using events(user_id, event_date), write a query for month-over-month retention: of users active in a month, how many were active the next month?',h:'Reduce to one row per user per month, then join the table to itself.',k:['month|date_trunc','distinct','join|lag|lead','interval|+ 1|next','count'],a:"WITH m AS (\n  SELECT DISTINCT user_id, DATE_TRUNC('month', event_date) AS mon FROM events)\nSELECT a.mon,\n       COUNT(DISTINCT a.user_id) AS active,\n       COUNT(DISTINCT b.user_id) AS retained,\n       ROUND(100.0*COUNT(DISTINCT b.user_id)/COUNT(DISTINCT a.user_id),1) AS retention_pct\nFROM m a LEFT JOIN m b\n  ON a.user_id=b.user_id AND b.mon = a.mon + INTERVAL '1 month'\nGROUP BY a.mon ORDER BY a.mon;"},
+{s:'SQL',d:3,t:'Scenario',topic:'Query performance',q:'A dashboard query on a 200-million-row table takes 3 minutes. How do you diagnose it and speed it up?',h:'Start with the query plan.',k:['explain|plan','index','partition','filter|where','column|select \\*|aggregate|materialized|summary'],a:'1) Read the plan with EXPLAIN / EXPLAIN ANALYZE to find full scans, bad joins and spills. 2) Filter early and select only needed columns (no SELECT *). 3) Add indexes on join and filter keys, or partition / cluster by date. 4) Pre-aggregate into a summary or materialized view refreshed on a schedule. 5) Check join keys match types so indexes are used.'},
+{s:'Python',d:1,t:'Concept',topic:'Missing values',q:'How do you handle missing values in a pandas DataFrame? Give at least three approaches and when you would use each.',h:'Detect first, then decide: drop, fill or flag.',k:['isna|isnull','dropna','fillna','mean|median|mode','ffill|interpolate|flag|indicator'],a:'Detect with df.isna().sum(). Drop rows/columns with dropna() when missingness is small and random. Fill with fillna() using median (skewed numbers), mode (categories) or a constant. For time series use ffill() or interpolate(). Often add an indicator column so the model or report knows the value was imputed.'},
+{s:'Python',d:1,t:'Concept',topic:'Core data types',q:'What is the difference between a list, a tuple and a dictionary in Python? Give a data-analysis use for each.',h:'Mutability and how you look items up.',k:['mutable','immutable','key','value','index|order'],a:'List: ordered, mutable, indexed by position (a list of file paths to load). Tuple: ordered, immutable, can be a dict key (a fixed (lat, lon) pair or a function returning several values). Dict: key → value lookups (mapping state codes to names, or column-rename mappings for df.rename).'},
+{s:'Python',d:2,t:'Coding',topic:'groupby',q:'df has columns city, month, sales. Compute total sales per city and each city\'s share of overall sales as a percentage.',h:'Aggregate, then divide by the grand total.',k:['groupby','sum','/|div','reset_index|to_frame|share','100|percent|pct'],a:"out = df.groupby('city', as_index=False)['sales'].sum()\nout['share_pct'] = 100 * out['sales'] / out['sales'].sum()\nout = out.sort_values('sales', ascending=False)"},
+{s:'Python',d:2,t:'Concept',topic:'Merging data',q:'Explain pd.merge vs pd.concat vs DataFrame.join. How do you check which rows failed to match after a merge?',h:'There is a merge argument made exactly for this.',k:['merge','concat','join','how','indicator|left_only'],a:"merge: SQL-style joins on columns (how='left'/'inner'/...). concat: stacks frames along rows or columns. join: merge on the index. To audit a merge: pd.merge(a, b, on='id', how='left', indicator=True) then filter _merge == 'left_only'. Also use validate='one_to_one' to catch unexpected duplicates."},
+{s:'Python',d:3,t:'Scenario',topic:'Large data',q:'Your pandas script on a 5 GB CSV runs out of memory. What would you do?',h:'Load less, store smaller, or change tools.',k:['chunksize|chunk','dtype','usecols','category','parquet|polars|duckdb|dask|spark'],a:"Read only needed columns (usecols) with explicit, smaller dtypes (int32, float32, 'category' for repeated strings). Process in chunks with chunksize and aggregate as you go. Convert once to Parquet for faster columnar reads. For bigger work use DuckDB, Polars or Dask, or push the aggregation into the database."},
+{s:'Python',d:3,t:'Scenario',topic:'A/B testing',q:'How would you test whether a new checkout design increased conversion rate, using Python? Walk through the steps.',h:'Hypothesis, sample size, the right test, then interpretation.',k:['hypothesis|null','sample size|power','p-value|p value|significan','z-test|proportion|chi','confidence|interval|scipy|statsmodels'],a:'Define H0: no difference in conversion. Decide the metric, minimum detectable effect and sample size (power analysis) before starting; randomise users. After the test, compare proportions with a two-proportion z-test (statsmodels proportions_ztest) or chi-square (scipy). Report the lift with a confidence interval, check the p-value against alpha (0.05), and look for novelty effects or segment differences before recommending launch.'},
+{s:'Excel',d:1,t:'Concept',topic:'Lookups',q:'What is the difference between VLOOKUP and XLOOKUP (or INDEX-MATCH)? Why do analysts prefer the latter?',h:'Think about direction and inserting columns.',k:['left','exact','column index|col_index|column number','insert|break','xlookup|index'],a:'VLOOKUP only searches the first column and returns to the right, uses a hard-coded column number that breaks when columns are inserted, and defaults to approximate match. XLOOKUP / INDEX-MATCH can look left, reference the return column directly, default to exact match (XLOOKUP) and handle not-found values: =XLOOKUP(A2, Ids, Names, "Not found").'},
+{s:'Excel',d:1,t:'Concept',topic:'Pivot tables',q:'How would you build a Pivot Table showing monthly revenue by product category? How do you group dates into months?',h:'Rows, columns, values — and right-click on a date.',k:['row','column','value','sum','group'],a:'Convert data to a Table, Insert > PivotTable. Put Order Date in Rows, Category in Columns, Revenue in Values (Sum). Right-click a date > Group > Months (and Years). Add a slicer or timeline for interactive filtering, and refresh when the source table changes.'},
+{s:'Excel',d:2,t:'Coding',topic:'Conditional formulas',q:'Write a formula that labels a sale "High" if amount > 10,000, "Medium" if > 5,000, otherwise "Low". Then count the "High" sales in the North region.',h:'IFS for the label, COUNTIFS for two conditions.',k:['ifs|if(','>10000|> 10000|10000','countifs','north','"high"|high'],a:'=IFS(B2>10000,"High",B2>5000,"Medium",TRUE,"Low")\n(or =IF(B2>10000,"High",IF(B2>5000,"Medium","Low")))\n\n=COUNTIFS(Region,"North",Label,"High")'},
+{s:'Excel',d:2,t:'Scenario',topic:'Data cleaning',q:'You receive an Excel export with extra spaces, mixed date formats and duplicate rows. How do you clean it?',h:'Formulas work, but there is a repeatable tool for this.',k:['trim','duplicate','date|datevalue|text to columns','power query','clean|proper|data type'],a:'TRIM (and CLEAN) for spaces and hidden characters; fix dates with Text to Columns or DATEVALUE with a consistent locale; Data > Remove Duplicates on the key columns. For a repeatable process, use Power Query: Trim, Change Type (with locale), Remove Duplicates — then just Refresh next month.'},
+{s:'Excel',d:3,t:'Scenario',topic:'What-if modelling',q:'How would you build a what-if revenue model in Excel? Which features would you use?',h:'Separate inputs from calculations.',k:['assumption|input|named','data table','goal seek','scenario','sensitivity'],a:'Put assumptions (price, volume, growth, churn) in a separate input block with named ranges; calculations reference only those. Use Data Tables for one/two-variable sensitivity, Goal Seek to find the break-even input, and Scenario Manager (or a scenario switch with CHOOSE) for best/base/worst cases. Add checks and keep formulas consistent across rows.'},
+{s:'Excel',d:3,t:'Concept',topic:'Dynamic arrays',q:'How do dynamic array functions like FILTER, UNIQUE and SORT change reporting in Excel? Give an example.',h:'One formula, many cells.',k:['filter','unique','sort','spill','dynamic|automatic|update'],a:'They return arrays that spill into neighbouring cells and update automatically when the data changes, replacing helper columns and manual copy-paste. Example: =SORT(UNIQUE(FILTER(Sales[Rep], Sales[Region]="North"))) gives a live, sorted list of North reps; reference it elsewhere with E2#.'},
+{s:'Power BI',d:1,t:'Concept',topic:'Columns vs measures',q:'What is the difference between a calculated column and a measure in Power BI? When would you use each?',h:'When is it calculated, and where is it stored?',k:['row','context|filter','measure','stored|memory|refresh','aggregate|slicer|dynamic'],a:'A calculated column is computed row by row at refresh and stored in the model (uses memory), good for slicing or grouping by a value (e.g. Age Band). A measure is computed at query time in the current filter context and responds to slicers, good for aggregates like Total Sales or Margin %. Prefer measures for numbers you aggregate.'},
+{s:'Power BI',d:1,t:'Concept',topic:'Star schema',q:'What is a star schema and why does Power BI recommend it?',h:'Facts in the middle, descriptions around them.',k:['fact','dimension','relationship','one-to-many|one to many|1:*','performance|filter|simple'],a:'A central fact table (transactions with keys and numbers) linked by one-to-many relationships to dimension tables (Date, Product, Customer). It gives simpler, faster DAX, predictable filter propagation from dimensions to facts, smaller models via compression, and avoids ambiguous many-to-many paths.'},
+{s:'Power BI',d:2,t:'Coding',topic:'Time intelligence',q:'Write a DAX measure for Year-to-Date sales and explain why you need a proper date table.',h:'Time intelligence functions need a continuous calendar.',k:['totalytd|datesytd','calculate|sum','date table|calendar','mark as date|continuous','time intelligence|relationship'],a:"Sales YTD = TOTALYTD([Total Sales], 'Date'[Date])\n-- or CALCULATE([Total Sales], DATESYTD('Date'[Date]))\n\nTime intelligence needs a contiguous calendar with no gaps, related to the fact table and marked as a date table; otherwise YTD/previous-period results are wrong or blank."},
+{s:'Power BI',d:2,t:'Concept',topic:'CALCULATE and filter context',q:'Explain what CALCULATE does and how filter context works, with an example measure.',h:'It changes the filters before evaluating.',k:['filter context','calculate','modify|change|override','all|removefilters','example|sales|='],a:"Filter context is the set of filters (from visuals, slicers, rows) applied when a measure is evaluated. CALCULATE evaluates an expression after adding, replacing or removing filters. Example: % of All Regions = DIVIDE([Total Sales], CALCULATE([Total Sales], REMOVEFILTERS(Region))). CALCULATE also turns row context into filter context (context transition)."},
+{s:'Power BI',d:3,t:'Scenario',topic:'Report performance',q:'A Power BI report is slow. How do you find and fix the bottleneck?',h:'Measure first: there are tools that time each visual.',k:['performance analyzer','dax studio|vertipaq','cardinality|column','import|directquery|aggregation','visual'],a:'Use Performance Analyzer to see which visuals are slow and whether DAX or rendering is the cost; copy the query into DAX Studio and check the VertiPaq Analyzer for large, high-cardinality columns. Fixes: remove unused columns, reduce cardinality (split datetime), use a star schema, rewrite heavy iterators, prefer Import or aggregations over DirectQuery, and cut the number of visuals per page.'},
+{s:'Power BI',d:3,t:'Scenario',topic:'Row-level security',q:'How do you implement Row-Level Security so regional managers see only their own region?',h:'Roles with a DAX filter, ideally driven by the signed-in user.',k:['role','dax|filter','userprincipalname','manage roles|security table|mapping','test|view as'],a:"Create a mapping table (Email → Region) related to the Region dimension. In Modeling > Manage roles, add a role with the filter [Email] = USERPRINCIPALNAME() on the mapping table. Test with 'View as', publish, and assign users or groups to the role in the Power BI Service dataset security settings."},
+{s:'Recruitment',d:1,t:'Concept',topic:'Recruitment process',q:'Walk me through the end-to-end recruitment process you would follow to hire a sales executive.',h:'Start from the hiring need and end at the first day.',k:['requisition|job description|jd|manpower','sourc|portal|naukri|linkedin|referral|indeed','screen|shortlist','interview','offer','onboard|joining|induction'],a:'1) Take the requisition and agree the JD, budget and timeline with the hiring manager. 2) Source through job portals (Naukri, LinkedIn, Indeed), referrals, consultants and campus. 3) Screen CVs and do a phone screen. 4) Schedule interviews and collect structured feedback. 5) Do reference/background checks, negotiate and release the offer. 6) Follow up until joining and run onboarding and induction. Track time-to-hire and offer-drop rates throughout.'},
+{s:'Recruitment',d:2,t:'Scenario',topic:'Bulk hiring',q:'A hiring manager wants 15 customer support hires in 3 weeks. How would you plan and track this?',h:'Work backwards from joinings to the size of the funnel you need.',k:['funnel|ratio|pipeline','source|channel|walk-in|referral|portal|consultant','tracker|ats|excel|dashboard|report','time to hire|tat|turnaround|daily','drop|backup|buffer|joining'],a:'Work backwards: if 1 in 3 interviewed get selected and ~30% of offers drop, I need about 20+ offers and 60+ interviews. Use several channels at once (portals, referral drive, walk-in day, consultants). Fix interview slots with the manager in advance, run a daily tracker (sourced, screened, interviewed, offered, joined) and share it, and keep 3-4 backup candidates because of offer drops.'},
+{s:'Payroll & HR Operations',d:1,t:'Concept',topic:'Salary structure',q:'Explain the difference between CTC, gross salary and in-hand (net) salary in India.',h:'Think about what the employer pays on top, and what gets deducted.',k:['ctc|cost to company','gross','net|in-hand|take home','pf|provident','basic','deduct|tax|tds|professional tax'],a:'CTC is the total yearly cost to the employer: gross salary plus employer-side contributions such as employer PF, gratuity and insurance. Gross is what the employee earns before deductions: basic, HRA and allowances. In-hand (net) is gross minus employee deductions such as employee PF, professional tax and TDS. So in-hand is always lower than CTC.'},
+{s:'Payroll & HR Operations',d:2,t:'Scenario',topic:'Full and final settlement',q:'An employee has resigned. Explain how you would process their full and final settlement.',h:'Think about what is paid, what is recovered, and which documents are issued.',k:['notice','leave encash|encash','gratuity','recover|deduct|dues|asset','clearance|no dues','relieving|experience letter'],a:'Confirm the last working day and notice period served or recovered. Get no-dues clearance from IT, admin and finance (laptop, ID card, advances). Calculate salary till the last day, leave encashment, bonus or incentives due, and gratuity if eligible, minus recoveries. Process the payment within the statutory timeline (the labour codes in force since November 2025 expect final dues to be settled quickly, generally within two working days), and issue the relieving and experience letters.'},
+{s:'Labour Law & Compliance',d:1,t:'Concept',topic:'PF and ESI basics',q:'What are PF and ESI? What do they give an employee, and who contributes to them?',h:'One is a retirement saving scheme, the other is health insurance.',k:['provident|pf|epf','retire|saving|pension','esi|esic|state insurance','medical|health|insurance','employer','employee'],a:'PF (Employees\' Provident Fund, run by EPFO) is a retirement saving and pension scheme; the employee and employer each contribute a share of wages every month. ESI (run by ESIC) gives medical care and cash benefits such as sickness and maternity pay to employees below a wage ceiling; both employer and employee contribute. Wage ceilings and rates are notified by the government and change over time, so HR should check the current EPFO and ESIC limits.'},
+{s:'Labour Law & Compliance',d:2,t:'Concept',topic:'Gratuity',q:'Who is eligible for gratuity, and how is it calculated?',h:'Service years, last drawn wages, and the 15/26 rule.',k:['5 years|five years','fixed.?term|one year|1 year','15','26','last drawn|wages|basic'],a:'Permanent employees are eligible after 5 years of continuous service (also payable on death or disablement earlier). Under the labour codes in force since 21 November 2025, fixed-term employees become eligible after one year of service. Formula: 15/26 × last drawn monthly wages (basic + DA under the new wage definition) × completed years of service, subject to the statutory ceiling.'},
+{s:'Employee Relations',d:1,t:'Scenario',topic:'Grievance handling',q:'An employee tells you their manager is treating them unfairly. How do you handle it?',h:'Listen, document, hear both sides, follow the policy.',k:['listen|hear','confidential','document|record|written','investigat|fact|both sides|manager','policy|process','follow up|resolution|outcome'],a:'Listen without judging and take the complaint in writing. Assure confidentiality as far as possible. Check the grievance policy, then gather facts: speak to the manager and any witnesses, review records. Decide a fair action (mediation, training, warning or escalation to a committee if it involves harassment). Communicate the outcome to the employee, protect them from retaliation and follow up after a few weeks.'},
+{s:'Employee Relations',d:2,t:'Scenario',topic:'Attrition',q:'Attrition in one team has jumped to 30% this year. How would you find the cause and reduce it?',h:'Use data first, then talk to people.',k:['exit interview|exit data','analy|pattern|data|trend','survey|feedback|stay interview|skip','manager','growth|career|recognition|engagement','pay|compensation|benchmark'],a:'First analyse the data: who is leaving (tenure, performance, manager, role) and the exit-interview reasons. Run stay interviews and a pulse survey with current team members, and skip-level meetings. Common causes are the manager, pay below market, workload or no growth. Then act: manager coaching, salary benchmarking and corrections, clear career paths, recognition, and track monthly attrition to see if it falls.'},
+{s:'HR Analytics & Excel',d:1,t:'Concept',topic:'Attrition rate formula',q:'How do you calculate the monthly attrition rate? Give the formula.',h:'Leavers divided by average headcount.',k:['separation|left|exit|leaver','average|avg','opening|closing|beginning|end','100|percent|%'],a:'Monthly attrition % = (number of employees who left during the month ÷ average headcount) × 100, where average headcount = (opening headcount + closing headcount) ÷ 2. Annualise by summing the monthly rates or using total leavers ÷ average headcount for the year.'},
+{s:'HR Analytics & Excel',d:2,t:'Coding',topic:'HR dashboard in Excel',q:'In Excel, how would you build an HR dashboard showing headcount, attrition and hiring by department?',h:'Pivot tables plus a few formulas and slicers.',k:['pivot','countifs|count','chart|graph','slicer|filter','department','table|power query'],a:'Keep the employee master as an Excel Table (ID, department, joining date, exit date, status). Use PivotTables or COUNTIFS for headcount, joiners and leavers by department and month, e.g. =COUNTIFS(Dept,"Sales",Status,"Active"). Compute attrition % with the formula above. Add charts (column for headcount, line for attrition) and slicers for department and month, and refresh monthly (Power Query if data comes from HRMS exports).'}
+];
+const RES={Recruitment:'LinkedIn Learning recruiting courses, SHRM talent acquisition toolkits','Payroll & HR Operations':'ClearTax and EPFO guides on salary structure, PF and payroll','Labour Law & Compliance':'Ministry of Labour & Employment (labour codes), EPFO and ESIC portals','Employee Relations':'SHRM toolkits on grievance handling and engagement','HR Analytics & Excel':'AIHR HR analytics articles, Exceljet',SQL:'SQLBolt, Mode SQL tutorial, LeetCode "SQL 50"',Python:'Kaggle Learn: Pandas and Data Cleaning, "Python for Data Analysis" (Wes McKinney)','Excel':'Exceljet formula guides, Microsoft Learn: Excel and Power Query','Power BI':'Microsoft Learn PL-300 path, dax.guide, SQLBI articles'};
+
+let rate={SQL:3,Python:3,Excel:3,'Power BI':2}, inc={SQL:true,Python:true,Excel:true,'Power BI':true};
+let JD=null,sample=null, S=null, tick=null, t0=0, hintUsed=false;
+
+/* persist profile in this browser */
+const KEY='da-sim-profile';
+try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){rate=p.rate||rate;inc=p.inc||inc;DOM=DOMAINS[p.DOM]?p.DOM:'da';EXTRA=p.EXTRA||{};SKILLS=domainSkills(DOM);if(p.fRole)$('fRole').value=p.fRole;['fName','fExp','fN','fDom','fLang','fPersona','fStyle','fFb','fFol','fHRR','fVoice','fRate','fHands'].forEach(k=>{if(p[k]!=null)$(k).value=p[k]})}}catch(e){}
+const save=()=>{try{const p={rate,inc,DOM,EXTRA,fRole:$('fRole').value};['fName','fExp','fN','fDom','fLang','fPersona','fStyle','fFb','fFol','fHRR','fVoice','fRate','fHands'].forEach(k=>p[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
+
+const drawSkills=()=>{
+  $('skillTbl').tBodies[0].innerHTML=(SKILLS.length?'':'<tr><td colspan="3" class="mute">Type your role above, then add the skills you want to be tested on.</td></tr>')+SKILLS.map(s=>`<tr><td class="skillname">${s}</td><td><div class="seg" role="group" aria-label="${s} rating">${[1,2,3,4,5].map(n=>`<button type="button" data-s="${s}" data-n="${n}" class="${rate[s]===n?'on':''}" aria-pressed="${rate[s]===n}">${n}</button>`).join('')}</div></td><td><input type="checkbox" class="chk" data-inc="${s}" ${inc[s]?'checked':''} aria-label="Include ${s}"></td></tr>`).join('');
+};
+$('fDomain').innerHTML=Object.entries(DOMAINS).map(([k,d])=>`<option value="${k}">${d.name}</option>`).join('');$('fDomain').value=DOM;
+const fillRoles=()=>{$('roleList').innerHTML=DOMAINS[DOM].roles.map(r=>`<option value="${esc(r)}">`).join('')};fillRoles();
+$('fDomain').addEventListener('change',()=>{DOM=$('fDomain').value;SKILLS=domainSkills(DOM);SKILLS.forEach(s=>{if(rate[s]==null)rate[s]=3;if(inc[s]==null)inc[s]=true});fillRoles();$('fRole').value=DOMAINS[DOM].roles[0]||'';if(DOM==='other')$('fRole').focus();$('fJQ').value='';drawSkills();save()});
+$('bAddSkill').addEventListener('click',()=>{const s=$('fAddSkill').value.trim().replace(/[<>"]/g,'').slice(0,40);if(!s||SKILLS.includes(s))return;(EXTRA[DOM]=EXTRA[DOM]||[]).push(s);rate[s]=3;inc[s]=true;SKILLS=domainSkills(DOM);$('fAddSkill').value='';drawSkills();save()});
+$('fAddSkill').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('bAddSkill').click()}});
+SKILLS.forEach(s=>{if(rate[s]==null)rate[s]=3;if(inc[s]==null)inc[s]=true});
+drawSkills();
+$('skillTbl').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;rate[b.dataset.s]=+b.dataset.n;drawSkills();save()});
+$('skillTbl').addEventListener('change',e=>{const c=e.target.closest('[data-inc]');if(c){inc[c.dataset.inc]=c.checked;save()}});
+document.querySelectorAll('#vSetup input,#vSetup select').forEach(el=>el.addEventListener('change',save));
+
+const setMode=()=>{}; /* replaced by checkService below */
+let tts=null,dict=null;
+/* ---------- n8n backend: Nova Agent, Firecrawl and Gmail run in your n8n workflow ---------- */
+const NOVA_API='https://kkri.app.n8n.cloud/webhook/nova-free-api-v3';
+async function api(action,data){
+  let r;
+  try {
+    r=await fetch(NOVA_API,{
+      method:'POST',credentials:'omit',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({action,...data}),
+      signal:AbortSignal.timeout(90000)
+    });
+  } catch (error) {
+    throw new Error(error.name==='TimeoutError'
+      ? 'Nova API took too long. Check the latest n8n execution.'
+      : 'The browser could not read the Nova API response. Check the latest n8n execution and the browser Console.');
+  }
+  const t=await r.text();
+  let result;
+  try { result=JSON.parse(t); } catch { throw new Error('Check that the Nova API workflow is published.'); }
+  if(!r.ok || result.error || result.success===false) throw new Error(result.error || 'Nova API request failed.');
+  return result;
+}
+sample=async(prompt)=>{const r=await api('llm',{prompt:String(prompt)});if(r&&r.error)throw {code:'agent_error',message:r.error};return {text:String((r&&r.text)||'')}};
+/* Voice: the browser's own speech (no key needed) */
+let ttsRun=0;
+const voiceList=()=>{try{return speechSynthesis.getVoices()}catch(e){return []}};
+const pickVoice=(name,lang)=>{const vs=voiceList();if(name){const v=vs.find(x=>x.name===name);if(v)return v}
+  const p=PER(),pre=lang.slice(0,2).toLowerCase();
+  const score=v=>{let s=0;const l=v.lang.toLowerCase().replace('_','-');if(l===lang.toLowerCase())s+=6;else if(l.startsWith(pre))s+=3;else return -1;if(/natural|neural|online|premium|enhanced/i.test(v.name))s+=4;if(/google/i.test(v.name))s+=2;if(p.vre.test(v.name))s+=3;return s};
+  return vs.map(v=>[score(v),v]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0]).map(x=>x[1])[0]||vs.find(v=>/^en/i.test(v.lang))||null};
+const fillVoices=()=>{const sel=document.getElementById('fVoice');if(!sel)return;const cur=sel.value;const vs=voiceList().filter(v=>/^(en|hi)/i.test(v.lang));if(!vs.length)return;
+  sel.innerHTML='<option value="">Best available for the interviewer</option>'+vs.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur};
+if('speechSynthesis' in window){fillVoices();try{speechSynthesis.onvoiceschanged=fillVoices}catch(e){}}
+tts=('speechSynthesis' in window)?{
+  speak(text,o){return new Promise(res=>{try{
+    speechSynthesis.cancel();const run=++ttsRun;
+    const lang=S&&S.cfg.lang==='Hinglish'?'hi-IN':'en-IN',v=pickVoice(o&&o.voice,lang);
+    const parts=(String(text||'').replace(/\s+/g,' ').match(/[^.!?।]+[.!?।]*\s*/g)||[]).map(x=>x.trim()).filter(Boolean);
+    let i=0;
+    const next=()=>{if(run!==ttsRun||i>=parts.length){res();return}
+      const u=new SpeechSynthesisUtterance(parts[i++]);let done=false;
+      u.rate=Math.max(.7,Math.min(1.3,Number(o&&o.rate)||1));u.pitch=PER().pitch||1;
+      if(v){u.voice=v;u.lang=v.lang}else u.lang=lang;
+      const go=()=>{if(done)return;done=true;clearTimeout(t);next()};
+      const t=setTimeout(go,Math.max(5000,u.text.length*140));
+      u.onend=go;u.onerror=go;speechSynthesis.resume();speechSynthesis.speak(u)};
+    next();
+  }catch(e){res()}})},
+  stop(){ttsRun++;try{speechSynthesis.cancel()}catch(e){}}}:null;
+/* Mic: resilient Chrome speech recognition.
+   Chrome can end a recognition session after a short pause; restart it while the
+   user is still in listening mode instead of switching the Speak button off. */
+dict=(()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return null;
+  let rec=null,wanted=false,restartTimer=null,startGuard=null;
+  let h={p:()=>{},f:()=>{},s:()=>{}};
+  function stopCurrent(){
+    clearTimeout(restartTimer);
+    clearTimeout(startGuard);
+    const old=rec;rec=null;
+    if(old){old.onend=null;old.onerror=null;try{old.abort()}catch(e){}}
+  }
+  function makeAndStart(){
+    if(!wanted)return;
+    clearTimeout(startGuard);
+    const current=new SR();
+    rec=current;
+    current.lang=S.cfg.lang==='Hinglish'?'hi-IN':'en-IN';
+    current.interimResults=true;
+    current.continuous=true;
+    current.maxAlternatives=1;
+    current.onstart=()=>{if(rec===current)h.s({state:'listening'});};
+    current.onresult=e=>{
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal&&t.trim())h.f({text:t.trim()});
+        else interim+=t;
+      }
+      h.p({text:interim});
+    };
+    current.onerror=e=>{
+      const reason=e&&e.error?e.error:'unknown';
+      if(['not-allowed','service-not-allowed','audio-capture','network','language-not-supported'].includes(reason)){
+        wanted=false;clearTimeout(restartTimer);
+        h.s({state:'idle',reason});
+      } else if(reason==='no-speech') {
+        /* Keep listening; Chrome can emit no-speech during natural pauses. */
+      } else {
+        wanted=false;h.s({state:'idle',reason:'recognition-'+reason});
+      }
+    };
+    current.onend=()=>{
+      if(rec!==current)return;
+      rec=null;
+      if(wanted){
+        clearTimeout(restartTimer);
+        restartTimer=setTimeout(()=>{
+          if(!wanted)return;
+          try{makeAndStart();}
+          catch(e){wanted=false;h.s({state:'idle',reason:'start-'+(e&&e.name||'failed')});}
+        },450);
+      }else h.s({state:'idle',reason:'stopped'});
+    };
+    current.start();
+    /* If Chrome neither starts nor emits an error, return a useful state rather than hanging. */
+    startGuard=setTimeout(()=>{
+      if(wanted&&rec===current){
+        wanted=false;stopCurrent();
+        h.s({state:'idle',reason:'start-timeout'});
+      }
+    },8000);
+  }
+  return {
+    onPartial(f){h.p=f},onFinal(f){h.f=f},onState(f){h.s=f},
+    start(){
+      if(wanted)return;
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        h.s({state:'idle',reason:'mic-api-unavailable'});return;
+      }
+      if(!window.isSecureContext){
+        h.s({state:'idle',reason:'insecure-context'});return;
+      }
+      wanted=true;
+      try{
+        /* Start synchronously inside the Speak-button click; Chrome handles the permission prompt. */
+        makeAndStart();
+      }catch(e){
+        wanted=false;stopCurrent();
+        const name=e&&e.name||'unknown';
+        let reason='start-'+name;
+        if(name==='NotAllowedError'||name==='SecurityError')reason='not-allowed';
+        else if(name==='NotFoundError'||name==='NotReadableError')reason='audio-capture';
+        h.s({state:'idle',reason});
+        throw {code:reason,cause:e};
+      }
+    },
+    stop(){
+      wanted=false;stopCurrent();
+      h.s({state:'idle',reason:'stopped'});
+    }
+  };
+})();
+const checkService=async()=>{$('mode').textContent='Connecting to the interviewer service…';
+  try{await api('status',{});$('dot').classList.add('live');$('mode').textContent='AI interviewer online (n8n + Groq)';$('setupNote').textContent='Questions, follow-ups, scoring and your roadmap are generated live from your profile or the job description. If the AI is busy, the interview continues with the built-in question bank.'}
+  catch(e){$('dot').classList.remove('live');$('mode').textContent='Offline mode: built-in question bank';$('setupNote').textContent='The n8n interviewer service could not be reached, so the built-in question bank and key-point scoring are used.'}};
+checkService();drawBot();$('fPersona').addEventListener('change',drawBot);
+$('bVoiceDl').addEventListener('click',()=>dlFile('Nova-Interview-Voice-Mode.html',RAW,'text/html'));
+if(SANDBOX){$('voiceHint').classList.remove('hide');$('bMic').classList.remove('hide');$('micTxt').textContent='Speak';
+  $('bMic').addEventListener('click',e=>{e.stopImmediatePropagation();$('partial').textContent='The microphone is blocked on this n8n link. Leave the call, use "Download voice mode" on the setup screen, and open that file in Chrome. You can type your answer here.'},true);
+  if(dict)initDict();}
+else if(dict)initDict();else{$('bMic').classList.remove('hide');$('bMic').disabled=true;$('partial').textContent='Voice recognition is not supported in this browser. Please use the latest Chrome or type your answer.';}
+let heard={first:0,last:0},autoSending=false;
+const resetHeard=()=>{heard={first:0,last:0}};
+const autoListen=()=>{if(!S||!S.cfg.hands||SANDBOX||!dict||listening)return;if(!['q','follow','warmup'].includes(S.phase))return;if($('bSubmit').disabled)return;micBase=$('ans').value.trim();try{dict.start()}catch(e){}};
+setInterval(()=>{if(!S||!S.cfg.hands||!listening||autoSending||$('bSubmit').disabled)return;const words=$('ans').value.trim().split(/\s+/).filter(Boolean).length;if(words>=6&&heard.last&&Date.now()-heard.last>3500){autoSending=true;Promise.resolve(send()).finally(()=>{autoSending=false})}},500);
+
+
+const view=v=>{$('hdr').classList.toggle('hide',v==='vInt');document.body.style.overflow=v==='vInt'?'hidden':'';['vJobs','vSetup','vInt','vRes'].forEach((id,i)=>{$(id).classList.toggle('hide',id!==v);$('steps').children[i].classList.toggle('on',id===v)});window.scrollTo({top:0,behavior:'smooth'})};
+
+async function askJSON(prompt){
+  for(let k=0;k<2;k++){try{const j=await askJSON1(prompt);if(k===0&&j&&Array.isArray(j.questions)&&j.questions.length<3)continue;return j}catch(e){if(k)throw e}}
+  return askJSON1(prompt);
+}
+async function askJSON1(prompt){
+  const rule='\n\nRespond with ONLY valid JSON, no markdown fences, no commentary.';
+  let r;
+  if(typeof sample.json==='function'){try{return await sample.json(prompt+rule)}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e}}
+  r=await sample(prompt+rule);
+  const t=r.text||'',a=t.indexOf('{'),b=t.lastIndexOf('}');
+  return JSON.parse(t.slice(a,b+1));
+}
+const cfg=()=>({name:$('fName').value.trim()||'Candidate',role:$('fRole').value,exp:$('fExp').value,n:+$('fN').value,dom:$('fDom').value.trim(),lang:$('fLang').value,jd:JD,domain:DOMAINS[DOM].name,hrr:$('fHRR').value==='1',salary:(JD&&JD.salary)||SALCTX||'',style:$('fStyle').value,fb:$('fFb').value,fol:$('fFol').value==='1',voice:$('fVoice').value,voiceRate:+$('fRate').value,persona:$('fPersona').value,hands:$('fHands').value==='1'&&!SANDBOX,skills:SKILLS.filter(s=>inc[s]),rate:{...rate}});
+const langLine=c=>c.lang==='Hinglish'?'Write all feedback text in Hinglish (Hindi in Latin script mixed with English technical terms).':'Write in clear English.';
+
+const GEN=s=>[
+ {s,d:1,t:'Concept',topic:s+' fundamentals',q:`Explain the most important concepts in ${s} that someone in this role uses every week, with a practical example.`,h:'Pick 2-3 core ideas and tie each to a real task.',k:['example|for instance|such as','use|apply|task|work','because|why|so that','tool|process|method|step'],a:''},
+ {s,d:2,t:'Scenario',topic:s+' in practice',q:`Tell me about a time you used ${s} to solve a real problem. What was the situation, what did you do, and what was the result?`,h:'Use the STAR format: Situation, Task, Action, Result.',k:['situation|project|when','task|goal|needed','action|i did|i used|i built|steps','result|outcome|impact|improved|%|saved'],a:'A strong answer follows STAR: a specific situation, your task, the concrete actions you took (tools and decisions), and a measurable result, ending with what you learned.'},
+ {s,d:3,t:'Scenario',topic:s+' mistakes',q:`What are the most common mistakes people make with ${s}, and how do you avoid them?`,h:'Name specific mistakes and a concrete safeguard for each.',k:['mistake|error|wrong','avoid|prevent|check|review','example|for instance','process|checklist|test|validate'],a:''}
+];
+const hrQs=c=>{const fr=c.exp==='Fresher';const ctx=c.jd?`this ${c.jd.title} role`:'this role';return [
+ {skill:'HR round',difficulty:'Medium',type:'HR',topic:'Salary expectation',question:fr?`Let's talk about compensation. What package are you expecting for ${ctx}, and how did you arrive at that number?`:`Let's talk about compensation. What is your current CTC, and what package are you expecting for ${ctx}? How did you arrive at that number?`,hint:'Give a researched range, justify it with your skills and market data, and show some flexibility.',keyPoints:[fr?'States a clear expectation':'States current CTC clearly','Gives a range rather than one fixed number','Backs it with market research (AmbitionBox, Glassdoor, job postings)','Links it to skills and value for the role','Shows openness to negotiate on the total package'],_k:['ctc|lpa|lakh|package|salary|per month|k','range|between| to |-','market|research|industry|glassdoor|indeed|ambitionbox|naukri','skill|experience|responsibilit|value|role','flexib|negotiab|open|discuss'],_a:fr?'"Based on my research on AmbitionBox and similar job postings for this role in this city, freshers are typically offered in a certain range. Given my skills and the projects I have done, I am expecting something in that range, and I am open to discussing the overall package, including learning opportunities."':'"My current CTC is X LPA (fixed plus variable). Based on the scope of this role and market data for similar positions, I am looking for a range of Y to Z LPA. I am open to discussing the overall package, including the fixed-to-variable split and benefits."'},
+ {skill:'HR round',difficulty:'Easy',type:'HR',topic:'Notice period and joining',question:fr?'If selected, how soon can you join us?':'What is your notice period, and how soon could you join if we make an offer?',hint:'Be honest about the notice period, and mention options like buyout or early release.',keyPoints:['States notice period or availability clearly','Mentions whether early release or buyout is possible','Shows commitment to a smooth handover'],_k:['notice|immediate|days|month|week','join|joining|available|start','buyout|early|release|negotiat|serve','handover|transition|commit'],_a:'"My notice period is 60 days. I will request an early release, and a notice buyout is possible if needed, so I could join in about 30 to 45 days while ensuring a proper handover."'},
+ {skill:'HR round',difficulty:'Easy',type:'HR',topic:'Motivation',question:fr?`Why do you want to join us, and why should we hire you for ${ctx}?`:`Why are you looking for a change, and why do you want to join us?`,hint:'Positive reasons only; connect your goals to what the company offers.',keyPoints:['Positive reason, no complaints about the current employer','Shows research about the company and role','Connects own skills and goals to the role'],_k:['company|organisation|organization|team|role','growth|learn|opportunit','skill|contribut|value|experience','research|know|product|customer'],_a:'"I have learned a lot in my current role and I am now looking for wider responsibility. Your company works on X, and this role uses Y and Z, which match my strengths. I am confident I can contribute from the start and grow with the team."'}
+]};
+function bankPick(c){
+  const out=[];
+  c.skills.forEach(s=>{
+    const r=c.rate[s], want=r<=2?[1,1,2,2]:r===3?[1,2,2,3]:[2,2,3,3];
+    let pool=BANK.filter(q=>q.s===s);const used=new Set();
+    if(!pool.length)pool=GEN(s);
+    for(let i=0;i<c.n;i++){const d=want[i%4];let q=pool.find(x=>x.d===d&&!used.has(x))||pool.find(x=>!used.has(x));if(q){used.add(q);out.push({skill:s,difficulty:DL[q.d],type:q.t,topic:q.topic,question:q.q,hint:q.h,keyPoints:q.k.map(x=>x.split('|')[0]),_k:q.k,_a:q.a})}}
+  });
+  return out;
+}
+
+/* ---------- Nova interviewer: dialogue, voice and listening ---------- */
+const L={
+ en:{intro:(c,n)=>`Hello ${c.name}! I'm ${PER().name}, ${PER().title}, and I'll be your interviewer for the ${c.jd?c.jd.title+' role at '+c.jd.company:c.role+' role'} today. We'll go through ${n} questions on ${c.skills.join(', ')}. Answer the way you would in a real interview, and feel free to think out loud. To warm up, tell me a little about yourself and why you want to work in ${c.domain==='Other (type your own)'?'this field':c.domain.replace(/ \(HR\)/,'')}.`,
+  warm:"Thanks for sharing that. Let's get into the technical round.",sw:s=>`Now let's move on to ${s}.`,qn:(i,n)=>`Question ${i} of ${n}.`,skip:"No problem, let's move on.",good:'Good, that covers the important points.',mid:"Okay, you're partly there, but a few key points were missing.",low:'Hmm, that one needs more work.',
+  close:c=>`That's the end of our interview, ${c.name}. Thank you for your time! I'm putting together your scorecard and learning roadmap now.`,hint:'Here is a hint. ',fix:'The correct answer is: ',nudge:'Take your time. Whenever you are ready, send me your answer.'},
+ hi:{intro:(c,n)=>`Hello ${c.name}! Main ${PER().name} hoon, ${PER().title}. Aaj ${c.jd?c.jd.company+' ke '+c.jd.title:c.role} role ke liye aapka interviewer. Hum ${c.skills.join(', ')} par ${n} questions karenge. Bilkul real interview ki tarah answer kijiye, aur sochte hue bolna bhi bilkul theek hai. Shuru karne se pehle, apne baare mein thoda bataiye, aur aap ${c.domain==='Other (type your own)'?'is field':c.domain.replace(/ \(HR\)/,'')} mein kyun aana chahte hain?`,
+  warm:'Thank you, achha laga sunke. Chaliye ab technical round shuru karte hain.',sw:s=>`Ab ${s} par chalte hain.`,qn:(i,n)=>`Question ${i}, total ${n} mein se.`,skip:'Koi baat nahi, aage badhte hain.',good:'Badhiya, aapne important points cover kar liye.',mid:'Theek hai, aap kaafi had tak sahi ho, lekin kuch key points miss ho gaye.',low:'Hmm, is topic par thodi aur practice chahiye.',
+  close:c=>`Hamara interview yahin khatam hota hai, ${c.name}. Aapke time ke liye thank you! Main aapka scorecard aur learning roadmap bana raha hoon.`,hint:'Ek hint deta hoon. ',fix:'Sahi jawab yeh hai: ',nudge:'Aaram se sochiye. Jab ready hon, apna answer bhejiye.'}
+};
+const T=()=>L[S&&S.cfg.lang==='Hinglish'?'hi':'en'];
+const STYLE={'Friendly mentor':'warm, encouraging and patient','Professional':'polite, composed and precise, like an experienced corporate hiring manager; no slang, no emojis, no over-praise','Tough panel':'demanding and probing, like a top-tier tech company panel; praise only what is truly strong'};
+let muted=false,sayId=0,listening=false,micBase='';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ST={idle:'Ready',speak:'Speaking…',listen:'Listening to you…',think:'Thinking…'};
+const setBot=s=>{$('vid').dataset.state=s;$('botSt').textContent=ST[s]};
+const stopSpeech=()=>{try{tts&&tts.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}};
+function addMsg(who,text,html){
+  const d=document.createElement('div');d.className='msg '+who;
+  d.innerHTML=html||`<span class="who">${who==='bot'?esc(PER().first):esc(S.cfg.name)}</span>${esc(text)}`;
+  $('log').appendChild(d);$('log').scrollTop=$('log').scrollHeight;if(who!=='card')S.log.push((who==='bot'?PER().first+': ':S.cfg.name+': ')+(text||''));return d;
+}
+async function say(text,log=true){
+  const id=++sayId;if(log)addMsg('bot',text);$('bubble').textContent=text;
+  if(listening)return;setBot('speak');
+  try{
+    if(muted)await wait(250);
+    else if(tts)await tts.speak(text.slice(0,2000),{voice:S.cfg.voice,rate:S.cfg.voiceRate});
+    else if(window.speechSynthesis)await new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.rate=S.cfg.voiceRate||1;u.onend=u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,text.length*110+4000)});
+  }catch(e){}
+  if(id===sayId&&!listening&&$('vid').dataset.state==='speak')setBot('idle');
+}
+function initDict(){
+  $('bMic').classList.remove('hide');
+  dict.onPartial(({text})=>{if(text){const n=Date.now();if(!heard.first)heard.first=n;heard.last=n}$('partial').textContent=text?'Listening: '+text:'Listening…'});
+  dict.onFinal(({text})=>{const n=Date.now();if(!heard.first)heard.first=n;heard.last=n;micBase=(micBase?micBase+' ':'')+text;$('ans').value=micBase;$('partial').textContent='Your words are appearing above…'});
+  dict.onState(({state,reason})=>{
+    listening=state==='listening';
+    $('bMic').classList.toggle('on',listening);
+    $('bMic').setAttribute('aria-pressed',String(listening));
+    $('micTxt').textContent=listening?'Stop listening':'Speak';
+    $('bMic').disabled=false;
+    setBot(listening?'listen':'idle');
+    $('selfTile').classList.toggle('talk',listening);
+    if(!listening&&reason&&reason!=='stopped'){
+      const messages={
+        'not-allowed':'Microphone access was denied. Allow Microphone for Chrome in macOS System Settings > Privacy & Security, then reload this page.',
+        'service-not-allowed':'Chrome speech recognition is blocked by the browser or system.',
+        'audio-capture':'No usable microphone was found. Check Sound > Input and reconnect your microphone.',
+        'network':'Chrome speech recognition could not connect to its recognition service. Check internet access, then try again.',
+        'start-timeout':'Chrome did not start speech recognition. Check microphone permissions and try again.',
+        'mic-api-unavailable':'This browser does not expose microphone capture. Update Chrome or use typed answers.',
+        'insecure-context':'Microphone access requires a secure HTTPS page.',
+        'start-InvalidStateError':'A previous listening session is still closing. Click Speak again in a moment.',
+        'start-NotAllowedError':'Chrome blocked microphone access. Check the site and macOS microphone permissions.',
+        'start-SecurityError':'Chrome security settings blocked microphone access.',
+        'start-failed':'The microphone could not start. Reload the page and try again.'
+      };
+      $('partial').textContent=messages[reason]||('Microphone stopped: '+reason+'. You can still type your answer.');
+    }else if(!listening)$('partial').textContent='';
+  });
+}
+$('bMic').addEventListener('click',async()=>{
+  if(!dict)return;
+  if(listening){await dict.stop();return;}
+  stopSpeech();
+  micBase=$('ans').value.trim();
+  $('bMic').disabled=true;
+  $('micTxt').textContent='Starting…';
+  $('partial').textContent='Requesting microphone access…';
+  try{await dict.start();}
+  catch(e){
+    $('bMic').disabled=false;
+    $('micTxt').textContent='Speak';
+    $('bMic').classList.remove('on');
+    $('bMic').setAttribute('aria-pressed','false');
+    setBot('idle');
+    const reason=e&&e.code;
+    const messages={
+      'not-allowed':'Microphone permission is blocked. Allow Chrome under macOS System Settings > Privacy & Security > Microphone, and allow Microphone for this site in Chrome.',
+      'audio-capture':'Mac microphone not available. Open System Settings > Sound > Input and select MacBook Air Microphone.',
+      'network':'Chrome could not connect to its speech recognition service. Check your internet connection.',
+      'start-timeout':'Chrome did not start speech recognition. Check microphone permissions and try again.',
+      'mic-api-unavailable':'This browser does not expose microphone capture. Update Chrome or type your answer.',
+      'insecure-context':'Microphone access requires HTTPS.',
+      'start-InvalidStateError':'A previous listening session is still closing. Click Speak again in a moment.',
+      'start-NotAllowedError':'Chrome blocked microphone access. Check Chrome and macOS permissions.',
+      'start-SecurityError':'Chrome security settings blocked microphone access.',
+      'start-failed':'The microphone could not start. Reload the page and try again.'
+    };
+    $('partial').textContent=messages[reason]||'Microphone could not start. You can type your answer instead.';
+  }
+});
+$('bMute').addEventListener('click',()=>{muted=!muted;if(muted)stopSpeech();$('muteTxt').textContent=muted?'Voice off':'Voice on';$('bMute').classList.toggle('off',muted);$('bMute').setAttribute('aria-pressed',muted)});
+$('bCC').addEventListener('click',()=>{const on=$('bubble').classList.toggle('hide');$('bCC').setAttribute('aria-pressed',!on);$('bCC').classList.toggle('off',on)});
+$('bRepeat').addEventListener('click',()=>{const t=$('bubble').textContent;if(t)say(t,false)});
+
+const lock=on=>{['bSubmit','bHint','bSkip','bMic'].forEach(b=>$(b).disabled=on);$('ans').disabled=on};
+
+function localEval(q,ans){
+  const a=ans.toLowerCase(),ks=q._k||(q.keyPoints||[]).map(x=>x.toLowerCase());
+  const hit=[],miss=[];
+  ks.forEach((k,i)=>{const ok=k.split('|').some(w=>{try{return new RegExp(w.trim(),'i').test(a)}catch(e){return a.includes(w.trim())}});(ok?hit:miss).push(q.keyPoints[i]||k.split('|')[0])});
+  const words=ans.trim().split(/\s+/).length;
+  let sc=ks.length?Math.round(10*hit.length/ks.length):5;if(words<12)sc=Math.min(sc,4);if(hintUsed)sc=Math.max(0,sc-1);
+  return {score:sc,verdict:sc>=7?'Solid answer':sc>=4?'Partly there':'Needs work',strengths:hit.length?['Covered: '+hit.join(', ')]:[],gaps:miss.map(m=>'Missing or unclear: '+m),idealAnswer:q._a||'',followUp:'',reply:sc>=7?T().good:((sc>=4?T().mid:T().low)+(q._a?' '+T().fix+String(q._a).split(/\n/)[0].split(/(?<=\.)\s/).slice(0,2).join(' '):''))};
+}
+const evalShape=`JSON shape: {"score":0-10,"verdict":"3-6 word verdict","strengths":["..."],"gaps":["specific mistakes or missing points"],"idealAnswer":"concise model answer, with corrected code if relevant","topic":"short weak-area topic name","reply":"what you say ALOUD to the candidate right now as the interviewer: one natural sentence reacting to the answer; if the score is below 7 and you are NOT asking a follow-up, add one or two short sentences that give the correct answer in plain spoken words, the way a real interviewer corrects a candidate (if you ask a follow-up, do not give the answer yet). No numeric score, no code, no markdown"`;
+const persona=()=>`You are ${PER().name}, ${PER().title}, a professional interviewer for a ${S.cfg.jd?S.cfg.jd.title+' role at '+S.cfg.jd.company:S.cfg.role+' role'} (candidate experience: ${S.cfg.exp}). Your manner is ${STYLE[S.cfg.style]}. ${langLine(S.cfg)}${S.cfg.jd&&S.cfg.jd.text?`\nJob description you are hiring for (judge answers against what this job needs):\n\"\"\"${S.cfg.jd.text.slice(0,1800)}\"\"\"`:''}`;
+
+async function evalMain(q,ans,secs){
+  if(!(S.ai&&sample))return localEval(q,ans);
+  try{
+    const r=await askJSON(`${persona()}
+Evaluate the candidate's answer.${q.skill==='HR round'?` This is the HR round. Market pay context: ${S.cfg.salary||'none available, so do not invent salary figures; advise checking AmbitionBox, Glassdoor or Indeed for this role and city'}. Judge professionalism, whether the expectation is justified and realistic for that context, and the negotiation stance. In idealAnswer give a model answer (quote a pay range only if pay data was given above).`:''} Skill: ${q.skill}. Difficulty: ${q.difficulty}. Question: ${q.question}
+Key points a strong answer covers: ${(q.keyPoints||[]).join('; ')}
+Candidate answer (spoken or typed; ignore speech-to-text glitches; time ${secs}s${hintUsed?', used the hint':''}):
+"""${ans.slice(0,6000)}"""
+Score 0-10 (10 = would impress a hiring panel; check correctness of any code, not just keywords; deduct 1 if hint used).
+${S.cfg.fol?'If the answer is partial, vague or suspiciously memorised and one probing question would reveal real understanding, set "followUp" to that one short spoken question (the reply should lead into it). Otherwise "followUp":"".':'Set "followUp":"".'}
+${evalShape},"followUp":""}`);
+    r.score=Math.max(0,Math.min(10,Math.round(+r.score||0)));return r;
+  }catch(e){const r=localEval(q,ans);r.verdict+=' (offline scoring)';return r}
+}
+async function evalFollow(q,ans,first,fq,fans){
+  try{
+    const r=await askJSON(`${persona()}
+Earlier you asked: ${q.question}
+Key points: ${(q.keyPoints||[]).join('; ')}
+Candidate's first answer: """${ans.slice(0,4000)}"""
+Your first assessment: ${first.score}/10; gaps: ${(first.gaps||[]).join('; ')}
+Your follow-up question: ${fq}
+Candidate's follow-up answer: """${fans.slice(0,3000)}"""
+Give the FINAL evaluation for this whole question, taking both answers into account (the follow-up can raise or lower the score).
+${evalShape}}`);
+    r.score=Math.max(0,Math.min(10,Math.round(+r.score||0)));return r;
+  }catch(e){return first}
+}
+
+/* ---------- Interview flow ---------- */
+$('bStart').addEventListener('click',async()=>{
+  {const jt=$('fSetupJD').value.trim();
+   if(jt.length>=80&&(!JD||JD.src==='setup'))JD={title:$('fRole').value.trim()||'the role',company:$('fSetupCo').value.trim()||'the company',location:'',url:'',src:'setup',text:jt.slice(0,7000),salary:''};
+   else if(jt.length<80&&JD&&JD.src==='setup')JD=null;
+   if(jt&&jt.length<80){$('setupErr').textContent='The job description is too short. Paste the full JD, or clear the box.';return}}
+  const c=cfg();$('setupErr').textContent='';
+  if(!c.skills.length){$('setupErr').textContent='Pick at least one skill.';return}
+  save();S={cfg:c,qs:[],i:-1,res:[],ai:!!sample,log:[],phase:'load'};
+  muted=false;$('muteTxt').textContent='Voice on';$('bMute').classList.remove('off');$('log').innerHTML='';$('bubble').textContent='';
+  view('vInt');$('genLoad').classList.remove('hide');lock(true);$('selfIni').textContent=(c.name[0]||'Y').toUpperCase();drawBot();$('mTitle').textContent=(c.jd?c.jd.title+(c.jd.company&&c.jd.company!=='the company'?' · '+c.jd.company:''):c.role+' Interview')+' · '+c.name;
+  if(sample){
+    try{
+      if(c.jd){
+        const total=Math.min(12,c.n*4);
+        const j=await askJSON(`You are a senior hiring manager at ${c.jd.company} interviewing a candidate (experience: ${c.exp}) for this job: ${c.jd.title}${c.jd.location?' ('+c.jd.location+')':''}. Interviewer manner: ${STYLE[c.style]}.
+Job description:
+"""${c.jd.text.slice(0,7000)}"""
+Create exactly ${total} interview questions grounded in THIS job's real requirements, tools, responsibilities and business domain. Every question must come from a specific line of this job description (a required skill, tool, responsibility, KPI or the business domain); do not ask about anything the job description does not mention. Order them like a real panel: one role-fit question, then technical and hands-on questions, then scenarios set in this company's business, then behavioural questions tied to the responsibilities. At least a third should be scenario questions set in this company's business; include hands-on questions (SQL, Python, Excel formulas, DAX or whichever tools the JD names) and 1-2 behavioural questions tied to the responsibilities. Match difficulty to the seniority the JD asks for. Candidate self-ratings: ${SKILLS.map(s=>s+' '+c.rate[s]+'/5').join(', ')}.
+Questions will be read ALOUD, so phrase them conversationally, each under 60 words; for coding questions name the tables and columns.${c.lang==='Hinglish'?' Phrase questions in Hinglish, keeping technical terms in English.':''}
+"skill" is the JD skill area being tested (short, e.g. SQL, Power BI, Python, Excel, Statistics, Business sense, Communication); use at most 5 distinct skill areas and keep questions grouped by skill.
+JSON shape: {"questions":[{"skill":"","difficulty":"Easy|Medium|Hard","type":"Concept|Coding|Scenario|Behavioural","topic":"short topic","question":"...","hint":"one-line nudge","keyPoints":["3-5 points a strong answer covers"]}]}`);
+        const qs=(j.questions||[]).filter(q=>q&&q.question&&q.skill);
+        if(qs.length<3)throw new Error('few');
+        S.qs=qs;c.skills=[...new Set(qs.map(q=>q.skill))];c.skills.forEach(s=>{if(c.rate[s]==null)c.rate[s]=3});
+      }else{
+      const j=await askJSON(`You are a senior hiring manager running a mock interview for a ${c.role} role (domain: ${c.domain}). Candidate experience: ${c.exp}.${c.dom?' Industry: '+c.dom+'. Set scenario questions in this industry.':''} Interviewer manner: ${STYLE[c.style]}.
+Create exactly ${c.n} interview questions for each of these skills, with difficulty matched to the self-rating (1=beginner, 5=expert): ${c.skills.map(s=>s+' '+c.rate[s]+'/5').join(', ')}.
+Mix concept questions, practical hands-on tasks typical for this role (for example SQL, pandas, Excel formulas or DAX for data roles; salary calculations, policies and statutory compliance under India's current labour codes for HR; campaign metrics for marketing; code for developers) and real workplace scenario questions. Questions will be read ALOUD by a voice, so phrase them conversationally and keep each under 60 words; for coding questions name the table and columns clearly. Each must be answerable in a few minutes. No duplicates.${c.lang==='Hinglish'?' Phrase questions in Hinglish, keeping technical terms in English.':''}
+JSON shape: {"questions":[{"skill":"SQL","difficulty":"Easy|Medium|Hard","type":"Concept|Coding|Scenario","topic":"short topic","question":"...","hint":"one-line nudge","keyPoints":["3-5 points a strong answer covers"]}]}. Keep skills grouped in this order: ${c.skills.join(', ')}.`);
+      const qs=(j.questions||[]).filter(q=>q&&q.question&&c.skills.includes(q.skill));
+      if(qs.length<c.skills.length)throw new Error('few');
+      S.qs=qs;}
+    }catch(e){S.ai=false;c.skills=SKILLS.filter(s=>inc[s]);S.qs=bankPick(c);S.notice='The AI interviewer did not respond, so this round uses the built-in practice questions. Check the Groq credential and quota in n8n.'}
+  }else S.qs=bankPick(c);
+  if(c.hrr){S.qs.push(...hrQs(c));c.skills.push('HR round')}
+  $('genLoad').classList.add('hide');
+  if(S.notice)addMsg('card','',`<p class="note" style="margin:0">${esc(S.notice)}</p>`);
+  S.phase='warmup';$('qCount').textContent='Warm-up';startTimer();lock(false);
+  say(T().intro(c,S.qs.length)).then(autoListen);
+});
+
+function startTimer(){t0=Date.now();clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('qTimer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('qTimer').style.color=s>300?'var(--brick)':''},1000)}
+
+function askQ(){
+  S.i++;
+  if(S.i>=S.qs.length)return closeOut();
+  const q=S.qs[S.i],prev=S.qs[S.i-1];hintUsed=false;S.phase='q';S.cur={};
+  $('qSkill').textContent=q.skill;$('qDiff').textContent=q.difficulty||'';$('qType').textContent=q.type||'';
+  $('qCount').textContent=`Question ${S.i+1} of ${S.qs.length}`;$('qProg').style.width=(100*S.i/S.qs.length)+'%';
+  $('ans').value='';$('partial').textContent='';startTimer();lock(false);$('ans').focus();
+  const pre=(!prev||prev.skill!==q.skill)&&S.i>0?T().sw(q.skill)+' ':'';
+  resetHeard();say(pre+T().qn(S.i+1,S.qs.length)+' '+q.question).then(autoListen);
+}
+
+async function send(){
+  const ans=$('ans').value.trim();
+  if(ans.length<2){$('partial').textContent='Say or type your answer first, or press Skip.';return}
+  if(listening){try{await dict.stop()}catch(e){}}
+  stopSpeech();const final=$('ans').value.trim()||ans;
+  addMsg('you',final);$('ans').value='';micBase='';$('partial').textContent='';resetHeard();
+  lock(true);setBot('think');$('bubble').textContent='…';
+  const secs=Math.round((Date.now()-t0)/1000);
+  if(S.phase==='warmup'){
+    let rep=T().warm;
+    if(S.ai&&sample){try{const r=await sample(`${persona()}\nThe candidate introduced themselves: """${final.slice(0,2000)}"""\nReply ALOUD in 1-2 short natural sentences: acknowledge something specific they said, then say you'll begin the technical round. Plain text only.`,{modelTier:'quick'});if(r&&r.text)rep=r.text.trim()}catch(e){}}
+    S.warm=final;await say(rep);return askQ();
+  }
+  const q=S.qs[S.i];
+  if(S.phase==='q'){
+    S.cur.ans=final;S.cur.comm=commStats(final,heard);
+    const r=await evalMain(q,final,secs);
+    if(r.followUp&&S.cfg.fol&&S.ai){S.cur.first=r;S.cur.fq=r.followUp;S.phase='follow';lock(false);$('qType').textContent='Follow-up';
+      const lead=(r.reply||'').trim();resetHeard();return say((lead&&!lead.includes(r.followUp)?lead+' ':'')+r.followUp).then(autoListen)}
+    return finalize(r,secs);
+  }
+  if(S.phase==='follow'){S.cur.fans=final;{const c2=commStats(final,heard);const c1=S.cur.comm;if(c1){S.cur.comm={words:c1.words+c2.words,fillers:c1.fillers+c2.fillers,fper100:Math.round(100*(c1.fillers+c2.fillers)/Math.max(1,c1.words+c2.words)),wpm:c1.wpm||c2.wpm,spoken:c1.spoken||c2.spoken}}}const r=await evalFollow(q,S.cur.ans,S.cur.first,S.cur.fq,final);return finalize(r,secs)}
+}
+$('bSubmit').addEventListener('click',send);
+$('ans').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(!$('bSubmit').disabled)send()}});
+$('bHint').addEventListener('click',()=>{
+  if(S.phase==='warmup'){say(T().nudge);return}
+  const q=S.qs[S.i];hintUsed=true;$('bHint').disabled=true;say(T().hint+(q.hint||'Think about the key concept being tested.'));
+});
+$('bSkip').addEventListener('click',()=>{
+  stopSpeech();if(listening)dict.stop().catch(()=>{});
+  if(S.phase==='warmup'){addMsg('you','(skipped the warm-up)');say(T().warm).then(askQ);lock(true);return}
+  const q=S.qs[S.i],secs=Math.round((Date.now()-t0)/1000);lock(true);
+  if(S.phase==='follow')return finalize(S.cur.first,secs);
+  addMsg('you','(skipped)');
+  finalize({score:0,verdict:'Skipped',strengths:[],gaps:['Not attempted: '+(q.topic||q.skill)],idealAnswer:q._a||'',followUp:'',reply:T().skip+(q._a?' '+T().fix+String(q._a).split(/\n/)[0].split(/(?<=\.)\s/).slice(0,2).join(' '):''),skipped:true},secs);
+});
+
+async function finalize(r,secs){
+  const q=S.qs[S.i];clearInterval(tick);
+  Object.assign(r,{secs,hint:hintUsed,skill:q.skill,topic:r.topic||q.topic||q.skill,q:q.question,comm:r.skipped?null:(S.cur&&S.cur.comm)||null});
+  if(!r.idealAnswer&&q._a)r.idealAnswer=q._a;
+  if(r.score<7&&r.idealAnswer&&!/correct answer|sahi jawab/i.test(r.reply||'')){const ia=String(r.idealAnswer).replace(/```[\s\S]*?```/g,' ').split(/\n/).filter(x=>x.trim()&&!/[;{}=]\s*$|^\s*(SELECT|WITH|FROM|=)/i.test(x)).join(' ').split(/(?<=[.!?])\s/).slice(0,2).join(' ');if(ia)r.reply=((r.reply||'').trim()+' '+T().fix+ia).trim()}
+  S.res[S.i]=r;S.phase='fb';
+  if(S.cfg.fb==='each'){
+    const last=S.i===S.qs.length-1;say(r.reply||T().mid);
+    addMsg('card','',`<div class="fb"><div><div class="score" style="color:${r.score<5?'var(--brick)':'inherit'}">${r.score}<small>/10</small></div><p class="small mute" style="margin-top:6px">${esc(r.verdict)}<br>${Math.floor(secs/60)}m ${secs%60}s${r.hint?' · hint used':''}${S.cur&&S.cur.fq?' · follow-up asked':''}</p>${r.comm?`<div class="comm"><span class="tag">${r.comm.words} words</span>${r.comm.wpm?`<span class="tag">${r.comm.wpm} wpm</span>`:''}<span class="tag${r.comm.fper100>=5?' b':''}">${r.comm.fillers} filler words</span></div>`:''}</div><div>
+    ${r.strengths&&r.strengths.length?`<h3>What worked</h3><ul>${r.strengths.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${r.gaps&&r.gaps.length?`<h3>What to improve</h3><ul>${r.gaps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${r.idealAnswer?`<h3>Model answer</h3><div class="ideal">${esc(r.idealAnswer)}</div>`:''}
+    <div class="row" style="margin-top:14px"><button class="pri nextQ">${last?'Finish interview':'Next question'}</button></div></div></div>`).querySelector('.nextQ').addEventListener('click',e=>{e.target.disabled=true;stopSpeech();askQ()});
+  }else{await say(r.reply||T().mid);askQ()}
+}
+async function closeOut(){
+  S.phase='done';lock(true);clearInterval(tick);$('qProg').style.width='100%';
+  await say(T().close(S.cfg));finish();
+}
+$('bEnd').addEventListener('click',()=>{stopSpeech();clearInterval(tick);if(listening)dict.stop().catch(()=>{});if(!S||!S.res.filter(Boolean).length){view('vSetup');return}finish()});
+function scores(){
+  const done=S.res.filter(Boolean),by={};
+  S.cfg.skills.forEach(s=>{const rs=done.filter(r=>r.skill===s);if(rs.length)by[s]={pct:Math.round(10*rs.reduce((a,r)=>a+r.score,0)/rs.length),n:rs.length,self:S.cfg.rate[s],weak:rs.filter(r=>r.score<6).map(r=>r.topic)}});
+  const all=done.length?Math.round(10*done.reduce((a,r)=>a+r.score,0)/done.length):0;
+  const cm=done.map(r=>r.comm).filter(Boolean),wp=cm.map(c=>c.wpm).filter(Boolean);
+  const comm=cm.length?{answers:cm.length,avgWords:Math.round(cm.reduce((a,c)=>a+c.words,0)/cm.length),fper100:Math.round(100*cm.reduce((a,c)=>a+c.fillers,0)/Math.max(1,cm.reduce((a,c)=>a+c.words,0))),wpm:wp.length?Math.round(wp.reduce((a,b)=>a+b,0)/wp.length):null,spoken:cm.filter(c=>c.spoken).length}:null;
+  return {by,all,done,comm};
+}
+const commNote=c=>{if(!c)return '';const n=[];if(c.wpm)n.push(c.wpm<110?'You spoke slowly; aim for 120–160 words a minute.':c.wpm>175?'You spoke fast; slow down to 120–160 words a minute so answers land.':'Your speaking pace was comfortable.');n.push(c.fper100>=5?`Filler words were frequent (${c.fper100} per 100 words); pause instead of saying "um" or "basically".`:'Filler words were under control.');n.push(c.avgWords<40?'Answers were short; add a concrete example or result to each.':c.avgWords>220?'Answers were long; lead with the point, then one example.':'Answer length was about right.');return n.join(' ')};
+const band=p=>p>=75?'Interview-ready':p>=50?'Developing':'Needs work';
+
+function localPlan(sc){
+  const order=Object.entries(sc.by).sort((a,b)=>a[1].pct-b[1].pct);
+  const weeks=[];let w=1;
+  order.forEach(([s,v])=>{
+    if(v.pct>=80&&weeks.length)return;
+    const topics=v.weak.length?v.weak:['advanced '+s+' practice'];
+    weeks.push({week:'Week '+w++,focus:s+': '+topics.slice(0,3).join(', '),tasks:[`Revise ${topics.slice(0,2).join(' and ')} from first principles and write your own notes`,`Solve 10–15 practice problems on these topics`,`Re-answer this interview's ${s} questions out loud, timed, without hints`],resource:RES[s]||'A short course on this skill, practice questions, and recent interview experiences for this role on AmbitionBox or Glassdoor',milestone:`Score 7+/10 on a fresh ${s} question`});
+  });
+  weeks.push({week:'Week '+w,focus:'Mock interviews and a portfolio piece',tasks:['Take two more full mock interviews with Nova, including the HR round','Build one small project or case study that shows your strongest skill for this role','Update your CV and LinkedIn with that project and the keywords from target job descriptions'],resource:'Live jobs in this simulator, AmbitionBox interview experiences',milestone:'Two mock interviews scored 7+/10 and an updated CV'});
+  return {summary:`Overall ${sc.all}%. Strongest: ${order.at(-1)[0]} (${order.at(-1)[1].pct}%). Focus first on ${order[0][0]} (${order[0][1].pct}%).`,weakAreas:order.filter(([,v])=>v.pct<70).flatMap(([s,v])=>v.weak.slice(0,3).map(t=>({skill:s,topic:t,why:'Scored below 6/10 in the interview'}))),weeks,projects:[]};
+}
+
+async function finish(){
+  view('vRes');$('resLoad').classList.remove('hide');$('resBox').classList.add('hide');
+  const sc=scores();let plan;
+  if(S.ai&&sample){
+    try{plan=await askJSON(`You are a data analytics career coach. Build a personalised learning roadmap.
+Candidate: ${S.cfg.name}, target ${S.cfg.jd?S.cfg.jd.title+' at '+S.cfg.jd.company+' (job description topics: '+((S.cfg.jd.kit&&S.cfg.jd.kit.revise)||[]).join(', ')+')':S.cfg.role}, ${S.cfg.exp}${S.cfg.dom?', industry '+S.cfg.dom:''}.
+Skill results (measured % vs self-rating/5): ${Object.entries(sc.by).map(([s,v])=>`${s}: ${v.pct}% (self ${v.self}/5)`).join('; ')}. Overall ${sc.all}%.
+Communication: ${sc.comm?`avg ${sc.comm.avgWords} words per answer, ${sc.comm.wpm?sc.comm.wpm+' words per minute, ':''}${sc.comm.fper100} filler words per 100 words`:'not measured'}.
+Per-question gaps: ${sc.done.map(r=>`[${r.skill} ${r.score}/10 ${r.topic}] ${(r.gaps||[]).join(' | ')}`).join('\n')}
+Plan 4-6 weeks, weakest skills first, realistic for ~1-2 hours/day. Name real, well-known free resources (no URLs). ${langLine(S.cfg)}
+JSON shape: {"summary":"2-3 sentence honest assessment incl. self-rating vs reality","weakAreas":[{"skill":"","topic":"","why":""}],"weeks":[{"week":"Week 1","focus":"","tasks":["3-4 concrete tasks"],"resource":"","milestone":""}],"projects":[{"title":"","skills":"","description":"one line"}]}`)}
+    catch(e){plan=localPlan(sc)}
+  }else plan=localPlan(sc);
+  S.plan=plan;S.sc=sc;renderRes();
+}
+
+function renderRes(){
+  const {sc,plan,cfg:c}=S;
+  $('resBox').innerHTML=`<div class="hero"><div><p class="mute small" style="margin:0">${esc(c.name)} · ${esc(c.role)} · ${esc(c.exp)}</p><div class="big" style="color:${sc.all<50?'var(--brick)':'inherit'}">${sc.all}%</div><p style="font-weight:700;margin:6px 0 0">${band(sc.all)}</p></div><p style="margin:0">${esc(plan.summary)}</p></div>
+  <h2>Skill scorecard</h2><p class="mute small">Bar = interview score. Red tick = your self-rating (each point = 20%).</p>
+  <table class="stack"><thead><tr><th>Skill</th><th style="width:45%">Score</th><th class="num">Result</th><th>Level</th><th>Self-rating</th></tr></thead><tbody>
+  ${Object.entries(sc.by).map(([s,v])=>`<tr><td class="skillname">${s}</td><td><div class="bar"><i class="${v.pct<50?'w':''}" style="width:${v.pct}%"></i>${SKILLS.includes(s)?`<b style="left:calc(${v.self*20}% - 1px)"></b>`:''}</div></td><td class="num">${v.pct}%</td><td>${band(v.pct)}</td><td>${!SKILLS.includes(s)?'<span class="mute">not rated</span>':v.self+'/5'+(v.self*20-v.pct>=30?' <span class="tag b">overrated</span>':v.pct-v.self*20>=30?' <span class="tag">underrated</span>':'')}</td></tr>`).join('')}
+  </tbody></table>
+  ${sc.comm?`<h2 style="margin-top:32px">Communication</h2><table class="stack"><thead><tr><th>Answers measured</th><th class="num">Avg length</th><th class="num">Pace</th><th class="num">Filler words</th></tr></thead><tbody><tr><td>${sc.comm.answers} (${sc.comm.spoken} spoken)</td><td class="num">${sc.comm.avgWords} words</td><td class="num">${sc.comm.wpm?sc.comm.wpm+' wpm':'typed'}</td><td class="num">${sc.comm.fper100} per 100 words</td></tr></tbody></table><p style="margin-top:10px">${esc(commNote(sc.comm))}</p>`:''}
+  ${plan.weakAreas&&plan.weakAreas.length?`<h2 style="margin-top:32px">Weak areas</h2><table class="stack"><thead><tr><th>Skill</th><th>Topic</th><th>Why it matters</th></tr></thead><tbody>${plan.weakAreas.map(w=>`<tr><td><b>${esc(w.skill)}</b></td><td>${esc(w.topic)}</td><td>${esc(w.why)}</td></tr>`).join('')}</tbody></table>`:''}
+  <h2 style="margin-top:32px">Personalised learning roadmap</h2>
+  <table class="stack wk"><thead><tr><th>Week</th><th>Focus and tasks</th><th>Resources</th><th>Milestone</th></tr></thead><tbody>
+  ${(plan.weeks||[]).map(w=>`<tr><td>${esc(w.week)}</td><td><b>${esc(w.focus)}</b><ul>${(w.tasks||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></td><td class="small">${esc(w.resource)}</td><td class="small">${esc(w.milestone)}</td></tr>`).join('')}
+  </tbody></table>
+  ${plan.projects&&plan.projects.length?`<h2 style="margin-top:32px">Portfolio project ideas</h2><table class="stack"><thead><tr><th>Project</th><th>Skills</th><th>What to build</th></tr></thead><tbody>${plan.projects.map(p=>`<tr><td><b>${esc(p.title)}</b></td><td>${esc(p.skills)}</td><td>${esc(p.description)}</td></tr>`).join('')}</tbody></table>`:''}
+  <h2 style="margin-top:32px">Question-by-question</h2>
+  <table class="stack"><thead><tr><th>#</th><th>Skill</th><th>Topic</th><th class="num">Score</th><th class="num">Time</th></tr></thead><tbody>
+  ${S.res.map((r,i)=>r?`<tr><td>${i+1}</td><td>${esc(r.skill)}</td><td>${esc(r.topic)}${r.skipped?' <span class="tag">skipped</span>':''}</td><td class="num" style="color:${r.score<5?'var(--brick)':''}">${r.score}/10</td><td class="num">${Math.floor(r.secs/60)}m ${r.secs%60}s</td></tr>`:'').join('')}
+  </tbody></table>
+  ${S.res.some(r=>r&&r.score<7&&r.idealAnswer)?`<h2 style="margin-top:32px">Correct answers for the questions you missed</h2>${S.res.map((r,i)=>r&&r.score<7&&r.idealAnswer?`<div style="margin:0 0 18px"><p style="margin:0 0 6px"><b>Q${i+1}. ${esc(r.q)}</b> <span class="tag b">${r.score}/10</span></p>${(r.gaps||[]).length?`<p class="small mute" style="margin:0 0 6px">${esc(r.gaps.join(' · '))}</p>`:''}<div class="ideal">${esc(r.idealAnswer)}</div></div>`:'').join('')}`:''}
+  <div class="row" style="margin-top:26px"><button class="pri" id="bCopy">Copy report</button><button id="bDl">Download report</button><button id="bRetry">Retake weak skills</button><button id="bNew">New interview</button></div><div class="row" style="margin-top:12px"><input id="fMailTo" type="email" placeholder="Email this report to…" style="flex:1 1 220px"><button id="bMail">Email report</button><span class="small mute" id="mailMsg"></span><span class="small mute" id="copyMsg"></span></div>
+  <textarea id="repTxt" class="hide" style="margin-top:14px" aria-label="Report text"></textarea>`;
+  $('resLoad').classList.add('hide');$('resBox').classList.remove('hide');
+  $('bCopy').addEventListener('click',async()=>{const t=report();try{await navigator.clipboard.writeText(t);$('copyMsg').textContent='Report copied as Markdown.'}catch(e){$('repTxt').value=t;$('repTxt').classList.remove('hide');$('repTxt').select();$('copyMsg').textContent='Copy blocked here: the report is selected below.'}});
+  $('bNew').addEventListener('click',()=>view('vSetup'));
+  $('bDl').addEventListener('click',()=>{dlFile(`Interview-Scorecard-${(S.cfg.name||'candidate').replace(/[^a-z0-9]+/gi,'-')}.md`,report(),'text/markdown');$('copyMsg').textContent='Report downloaded.'});
+  $('bMail').addEventListener('click',()=>{
+    const input=$('fMailTo'),to=input.value.trim();
+    if(!to || !input.checkValidity()){$('mailMsg').textContent='Enter a valid email address.';return}
+    const body=report();
+    const draft=body.length>1200?body.slice(0,1050)+'\n\nUse Copy report to paste the full scorecard here.':body;
+    const link=document.createElement('a');
+    link.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent('Nova interview scorecard')+'&body='+encodeURIComponent(draft);
+    link.target='_blank';link.rel='noopener';link.click();
+    $('mailMsg').textContent='Draft opened in your mail app. Use Copy report for the full scorecard.';
+  });
+  $('bRetry').addEventListener('click',()=>{SKILLS.forEach(s=>inc[s]=!!(S.sc.by[s]&&S.sc.by[s].pct<70));if(!SKILLS.some(s=>inc[s]))SKILLS.forEach(s=>inc[s]=true);drawSkills();save();view('vSetup')});
+}
+
+function report(){
+  const {sc,plan,cfg:c}=S;
+  return `# Interview Scorecard: ${c.name}\nInterviewer: ${PER().name}, ${PER().title}\n${c.jd?c.jd.title+' at '+c.jd.company:c.role} · ${c.exp} · Overall ${sc.all}% (${band(sc.all)})\n\n${plan.summary}\n\n## Skill scorecard\n| Skill | Score | Level | Self-rating |\n|---|---|---|---|\n${Object.entries(sc.by).map(([s,v])=>`| ${s} | ${v.pct}% | ${band(v.pct)} | ${v.self}/5 |`).join('\n')}${sc.comm?`\n\n## Communication\n- Average answer: ${sc.comm.avgWords} words${sc.comm.wpm?`\n- Pace: ${sc.comm.wpm} words per minute`:''}\n- Filler words: ${sc.comm.fper100} per 100 words\n- ${commNote(sc.comm)}`:''}\n\n## Weak areas\n${(plan.weakAreas||[]).map(w=>`- **${w.skill}**: ${w.topic} (${w.why})`).join('\n')}\n\n## Learning roadmap\n${(plan.weeks||[]).map(w=>`### ${w.week}: ${w.focus}\n${(w.tasks||[]).map(t=>'- '+t).join('\n')}\n- Resources: ${w.resource}\n- Milestone: ${w.milestone}`).join('\n\n')}\n${plan.projects&&plan.projects.length?'\n## Project ideas\n'+plan.projects.map(p=>`- **${p.title}** (${p.skills}): ${p.description}`).join('\n'):''}\n`+(S.res.some(r=>r&&r.score<7&&r.idealAnswer)?'\n## Correct answers for missed questions\n'+S.res.map((r,i)=>r&&r.score<7&&r.idealAnswer?`### Q${i+1}. ${r.q}\n${r.idealAnswer}\n`:'').join('\n'):'')+(S.log&&S.log.length?'\n## Interview transcript\n'+S.log.map(l=>'> '+l.replace(/\n/g,' ')).join('\n\n')+'\n':'');
+}
+/* ---------- Job search with Firecrawl + JD-based prep ---------- */
+let mcp=null,JOBS={},KIT=null;
+/* Job search through the n8n workflow's Firecrawl nodes */
+const webRows2=async(q,limit)=>{const p=await api('search',{query:q,limit:limit||8,tbs:'qdr:m'});return (p&&((p.data&&p.data.web)||p.web||p.data))||[]};
+mcp={callTool:async(server,tool,input)=>{
+  if(tool==='firecrawl_search')return {payload:await api('search',{query:input.query,limit:input.limit||8,tbs:input.tbs||''})};
+  if(tool==='firecrawl_scrape')return {payload:await api('scrape',{url:input.url})};
+  if(tool==='jobs_search'){const rows=await webRows2(`"${input.query}" jobs ${input.location||'India'} careers apply -site:naukri.com -site:linkedin.com -site:indeed.com`,8);
+    return {payload:{results:(Array.isArray(rows)?rows:[]).map(r=>({title:String(r.title||'').split(/ [-|–] /)[0],company:'',location:input.location||'',url:r.url,status:'unverified',description:r.description||r.markdown||''}))}}}
+  if(tool==='alexandria_library_read'){const c=input.calls[0],o=c.options||{};
+    if(c.capability==='jobs/job'){const p=await api('scrape',{url:'https://in.indeed.com/viewjob?jk='+o.job_key});const md=(p&&p.data&&p.data.markdown)||p.markdown||'';return {payload:{data:{alexandria:[{data:{description_text:md}}]}}}}
+    const rows=await webRows2(`site:in.indeed.com/viewjob ${o.query} ${o.location||'India'}`,10);
+    const jobs=(Array.isArray(rows)?rows:[]).filter(r=>/indeed\.com/.test(r.url||'')).map(r=>{const s=String(r.title||'').replace(/\s*[-|]\s*Indeed.*$/i,'').split(' - ');const d=String(r.description||'');
+      const m=d.match(/₹\s?[\d,]+(?:\.\d+)?\s?(?:-|to|–)\s?₹?\s?[\d,]+(?:\.\d+)?\s?(?:a month|a year|per month|per annum)?/i);
+      return {title:s[0],employer:{name:s[1]||''},location:{formatted:s[2]||''},source_url:r.url,job_key:((r.url||'').match(/jk=([0-9a-f]{16})/i)||[])[1],snippet:d.slice(0,600),salary:m?{formatted:m[0]}:null}});
+    return {payload:{data:{alexandria:[{data:{jobs}}]}}}}
+  throw {code:'tool_error',message:'Not available'}}};
+$('jNote').textContent='Jobs are found by your n8n workflow (Firecrawl). Each search uses some Firecrawl credits.';
+const SRC={in:'Indeed',bd:'Company career page',li:'LinkedIn',nk:'Naukri',more:'Additional job portals'};let SALCTX='';
+const toMonth=s=>{if(!s||s.min==null)return null;const f={month:1,year:1/12,week:4.33,day:22}[s.period];return f?[s.min*f,(s.max||s.min)*f]:null};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const OBJ='Find current job vacancies across the requested industry and location. Return source URLs, job title, employer, location, experience, employment type, posting date, salary when explicitly published, and job description when accessible. Never invent missing fields.';
+const fcErr=e=>e&&e.message ? String(e.message).slice(0,220) : 'Job search unavailable. Check the Firecrawl credential in n8n.';
+async function fc(tool,input){const r=await mcp.callTool('Firecrawl',tool,input);let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}return p}
+const clean=t=>String(t||'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/data:image\S+/g,'').replace(/[*#`]+/g,'').replace(/\\\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+const nkDesc=t=>{t=String(t||'');const a=t.indexOf('Job description'),b=t.indexOf('## Similar jobs');return clean(a>=0?t.slice(a+15,b>a?b:undefined):t).slice(0,5000)};
+const fmtD=d=>{try{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}catch(e){return ''}};
+const webRows=p=>(p&&((p.data&&p.data.web)||p.web))||[];
+
+const alex=async(provider,capability,options)=>{const p=await fc('alexandria_library_read',{objective:OBJ,calls:[{provider,capability,options}]});const it=p&&p.data&&p.data.alexandria&&p.data.alexandria[0];if(!it)throw {message:'No answer from Indeed'};if(it.error)throw {code:'tool_error',message:it.error.message||it.error.code};return it.data||{}};
+const SEARCH={
+  in:async(q,loc,days)=>{const d=await alex('indeed-com','jobs/search',{country:'IN',query:q,location:/^india$/i.test(loc)?undefined:loc,limit:10,posted_within_days:Math.min(days,30),sort:'date'});
+    return (d.jobs||[]).filter(j=>!j.expired).map(j=>({title:j.title,company:(j.employer&&j.employer.name)||j.source_name||'',location:(j.location&&j.location.formatted)||'',posted:fmtD(j.posted_at||j.listed_at),url:j.source_url,src:'in',open:true,exp:(j.attributes||[]).map(a=>a.label).filter(l=>/time|contract|intern|permanent/i.test(l)).slice(0,2).join(', '),salary:j.salary&&j.salary.formatted||'',sal:j.salary,key:j.job_key,desc:clean(j.snippet)}))},
+  bd:async(q,loc,days)=>{const p=await fc('jobs_search',{objective:OBJ,query:q,location:loc,posted_within_days:days,limit:8,include_description:true,max_credits:60});
+    return ((p&&p.results)||[]).map(r=>({title:r.title,company:r.company,location:(r.location||'')+(r.remote?' · Remote':''),posted:fmtD(r.posted_at),url:r.url,src:'bd',open:r.status==='open',exp:r.employment_type||'',desc:clean([r.description,r.requirements].filter(Boolean).join('\n\n'))}))},
+  li:async(q,loc)=>{const p=await fc('firecrawl_search',{objective:OBJ,query:`site:linkedin.com/jobs/view ${q} ${loc}`,limit:8,sources:['web'],domainTools:false});
+    return webRows(p).filter(r=>/linkedin\.com\/jobs\/view/.test(r.url||'')).map(r=>{const t=String(r.title||'').replace(/\s*-\s*Jobs$/,'');const m=t.match(/^(.*?) at (.*?)(?: — (.*))?$/)||[];return {title:m[1]||t,company:m[2]||'',location:m[3]||loc,posted:'',url:r.url,src:'li',open:false,exp:'',desc:clean(r.description)}})},
+  nk:async(q,loc)=>{const p=await fc('firecrawl_search',{objective:OBJ,query:`site:naukri.com/job-listings ${q} ${loc}`,limit:8,sources:['web'],domainTools:false});
+    return webRows(p).filter(r=>/naukri\.com\/job-listings/.test(r.url||'')).map(r=>{const s=String(r.title||'').split(' - ');return {title:s[0]||r.title,company:s[2]||'',location:s[1]||'',posted:'',url:r.url,src:'nk',open:false,exp:(s[3]||'').replace(/ of experience.*/,'').replace(/\.\.\.$/,''),desc:nkDesc(r.description)}})}
+,
+  more:async(q,loc)=>{const sites=['glassdoor.co.in/Job','foundit.in','shine.com','wellfound.com/jobs','cutshort.io/jobs','instahyre.com'];const p=await fc('firecrawl_search',{objective:OBJ,query:`(${sites.map(x=>'site:'+x).join(' OR ')}) ${q} ${loc} jobs`,limit:20,sources:['web'],domainTools:false});return webRows(p).map(r=>({title:String(r.title||'').split(' - ')[0],company:'',location:loc,posted:'',url:r.url,src:'more',open:false,exp:'',desc:clean(r.description)})).filter(r=>/^https:\/\//i.test(r.url||''))}
+};
+function jobRow(j,k){return `<div class="job"><div><div class="jt">${esc(j.title)}</div><div class="mute small">${esc([j.company,j.location,j.exp,j.posted&&('posted '+j.posted)].filter(Boolean).join(' · '))}</div>${j.salary?`<div class="pay">Pay: ${esc(j.salary)}</div>`:''}
+  <div style="margin-top:6px"><span class="tag b">${SRC[j.src]}</span>${j.open?'<span class="tag">Open, checked on employer board</span>':'<span class="tag">Check it is still open</span>'}</div></div>
+  <div class="row"><a class="btnlink" href="${esc(j.url)}" target="_blank" rel="noopener">View posting</a><button class="pri" data-prep="${k}">Prepare</button></div></div>`}
+
+$('bJSearch').addEventListener('click',async()=>{
+  if(!mcp){$('jRes').innerHTML=`<p class="err">${esc(fcErr({code:'server_not_connected'}))}</p>`;return}
+  const sector=$('fJSector').value, typed=$('fJQ').value.trim(),loc=$('fJL').value.trim()||'India',days=+$('fJDays').value;
+  const sectorTerms={all:'all occupations jobs across HR recruitment banking finance accounting audit marketing sales technology software engineering healthcare education operations logistics customer service hospitality retail construction legal design research', 'HR & Recruitment':'HR human resources recruiter talent acquisition payroll HR operations', 'Banking & Financial Services':'private bank banking operations relationship manager credit analyst KYC AML loans fintech insurance', 'Finance, Accounting & Audit':'accountant finance analyst accounts audit taxation GST', 'Marketing, Advertising & PR':'marketing digital marketing SEO social media brand advertising public relations', 'Sales & Business Development':'sales business development inside sales account manager retail sales', 'Data, Analytics & AI':'data analyst business analyst data science AI machine learning MIS Power BI SQL', 'IT, Software & Engineering':'IT software developer engineer cloud cybersecurity QA DevOps', 'Operations & Administration':'operations executive office administration facilities project coordinator', 'Customer Service & BPO':'customer support customer service call centre BPO technical support', 'Healthcare & Pharmaceuticals':'healthcare hospital pharma clinical medical laboratory', 'Education & Training':'teacher trainer academic counsellor instructional design', 'Legal & Compliance':'legal counsel compliance officer company secretary risk AML', 'Manufacturing & Quality':'manufacturing production quality control maintenance plant', 'Logistics & Supply Chain':'logistics supply chain procurement warehouse import export', 'Hospitality, Travel & Aviation':'hotel hospitality tourism travel aviation cabin crew', 'Construction & Real Estate':'civil construction real estate property management architecture', 'Design, Media & Creative':'graphic designer UX UI content writer video editor media', 'Research & Science':'research scientist laboratory scientist analyst', 'Consulting & Project Management':'consultant project manager business transformation strategy', 'Retail & E-commerce':'retail store manager merchandising ecommerce category manager', 'Other / niche occupations':'specialist technician skilled trades niche occupations'};
+  const q=[typed,sectorTerms[sector]||sectorTerms.all].filter(Boolean).join(' ');
+  const srcs=['in','bd','li','nk','more'].filter(s=>$('src_'+s).checked);if(!srcs.length){$('jRes').innerHTML='<p class="err">Tick at least one source.</p>';return}
+  JOBS={};SALCTX='';$('prep').innerHTML='';$('bJSearch').disabled=true;
+  $('jRes').innerHTML=srcs.map(s=>`<div class="jsec" id="sec_${s}"><h3>${SRC[s]}${s==='bd'?'s':''}</h3><div class="load"><i class="spin"></i><span>Searching…</span></div></div>`).join('');
+  await Promise.all(srcs.map(async s=>{
+    const box=$('sec_'+s);
+    try{const rows=await SEARCH[s](q,loc,days);
+      let salLine='';if(s==='in'){const ms=rows.map(r=>toMonth(r.sal)).filter(Boolean);if(ms.length){const lo=Math.min(...ms.map(m=>m[0])),hi=Math.max(...ms.map(m=>m[1]));SALCTX=`Indeed postings for "${q}" in ${loc}: pay listed on ${ms.length} of ${rows.length}, from ${inr(lo)} to ${inr(hi)} a month (about ${(lo*12/1e5).toFixed(1)} to ${(hi*12/1e5).toFixed(1)} LPA)`;salLine=`<p class="hint">Salary on Indeed for this search: <b>${inr(lo)} – ${inr(hi)} a month</b> (about ${(lo*12/1e5).toFixed(1)}–${(hi*12/1e5).toFixed(1)} LPA), from ${ms.length} of ${rows.length} postings that list pay.</p>`}}
+      box.innerHTML=`<h3>${SRC[s]}${s==='bd'?'s':''} <span class="mute small">${rows.length} found</span></h3>`+salLine+(rows.length?rows.map((j,i)=>{const k=s+i;if(!/^https:\/\//i.test(j.url||''))return '';JOBS[k]=j;return jobRow(j,k)}).join(''):'<p class="mute small">Nothing found here. Try a broader role or location.</p>')+(s!=='bd'&&s!=='in'&&rows.length?'<p class="note">Search results from this site may include older postings; check the date on the posting before applying.</p>':'');
+    }catch(e){box.innerHTML=`<h3>${SRC[s]}${s==='bd'?'s':''}</h3><p class="err">${esc(fcErr(e))}</p>`}
+  }));
+  $('bJSearch').disabled=false;
+});
+$('jRes').addEventListener('click',e=>{const b=e.target.closest('[data-prep]');if(b)prepare(JOBS[b.dataset.prep])});
+$('bPasteJD').addEventListener('click',()=>{const t=$('fPasteTxt').value.trim();if(t.length<80){$('pasteErr').textContent='Paste the full job description (at least a few lines).';return}$('pasteErr').textContent='';
+  prepare({title:$('fPasteTitle').value.trim()||'Data Analyst',company:$('fPasteCo').value.trim()||'the company',location:'',url:'',src:'paste',desc:t})});
+
+async function prepare(job){
+  JD={title:job.title,company:job.company||'the company',location:job.location||'',url:job.url||'',src:job.src,text:job.desc||'',salary:job.salary||''};KIT=null;
+  const P=$('prep');P.innerHTML=`<div class="load"><i class="spin"></i><span>Reading the job description…</span></div>`;P.scrollIntoView({behavior:'smooth',block:'start'});
+  if(JD.src==='in'&&job.key&&mcp){try{const d=await alex('indeed-com','jobs/job',{job_key:job.key});if(d.description_text)JD.text=clean(d.description_text).slice(0,6000);if(!JD.salary&&d.salary&&d.salary.formatted)JD.salary=d.salary.formatted}catch(e){}}
+  else if(JD.text.length<600&&mcp&&JD.url&&JD.src!=='li'){
+    try{const p=await fc('firecrawl_scrape',{objective:OBJ,url:JD.url,formats:['markdown'],onlyMainContent:true});
+      const md=(p&&(p.markdown||(p.data&&p.data.markdown)))||(typeof p==='string'?p:'');
+      if(md){const t=JD.src==='nk'?nkDesc(md):clean(md).slice(0,6000);if(t.length>JD.text.length)JD.text=t}}catch(e){}
+  }
+  P.innerHTML=`<div class="prepbox"><h2>${esc(JD.title)}${JD.company?' · '+esc(JD.company):''}</h2>
+  <p class="mute small">${esc(JD.location)}${JD.salary?' · Pay: '+esc(JD.salary):''}${JD.url?` · <a href="${esc(JD.url)}" target="_blank" rel="noopener">Open posting</a>`:''}</p>
+  ${JD.src==='li'||JD.text.length<400?'<p class="hint">Only a short preview of this posting could be read. For sharper questions, open the posting, copy the full description and paste it below.</p>':''}
+  <label for="jdText">Job description (you can edit or paste more)</label><textarea id="jdText" style="min-height:200px;font-family:inherit">${esc(JD.text)}</textarea>
+  <div class="row" style="margin-top:12px"><button class="pri" id="bKit">Build my prep kit</button><span class="err" id="kitErr"></span></div><div id="kitBox"></div></div>`;
+  $('bKit').addEventListener('click',buildKit);
+}
+
+function localKit(text){
+  const KW=[...SKILLS,'Recruitment','Talent acquisition','Payroll','Onboarding','Statutory compliance','HRMS','Employee engagement','Labour law','SQL','Python','Excel','Power BI','Tableau','Statistics','Pandas','DAX','Power Query','Looker','Snowflake','A/B test','ETL','Git','Machine learning','Dashboard'];
+  const low=text.toLowerCase(),found=[...new Set(KW)].filter(k=>low.includes(k.toLowerCase()));
+  const fs=SKILLS.filter(s=>found.some(f=>f.toLowerCase()===s.toLowerCase())),per=Math.max(2,Math.ceil(8/Math.max(fs.length,1)));const pq=fs.flatMap(s=>BANK.filter(b=>b.s===s).slice(0,per)).slice(0,8);
+  return {summary:'Key skills detected from the description (offline analysis).',seniority:'',domain:'',mustHave:found.map(s=>({skill:s,evidence:'mentioned in the job description'})),niceToHave:[],fit:'',
+    practiceQuestions:pq.map(b=>({q:b.q,tests:b.topic,tip:b.h})),revise:[...new Set(pq.map(b=>b.s+': '+b.topic))],askThem:['What does success look like in the first 90 days?','Which tools and data sources will I work with most?','How does the analytics team work with business stakeholders?']};
+}
+async function buildKit(){
+  const text=$('jdText').value.trim();if(text.length<80){$('kitErr').textContent='The description is too short. Paste the full job description.';return}
+  JD.text=text;$('kitErr').textContent='';$('bKit').disabled=true;$('kitBox').innerHTML='<div class="load"><i class="spin"></i><span>Nova is studying the job description…</span></div>';
+  const c=cfg();let kit;
+  if(sample){try{kit=await askJSON(`You are an expert interview coach for jobs in India. Analyse this job posting and build an interview prep kit for the candidate.
+Job: ${JD.title} at ${JD.company}${JD.location?' ('+JD.location+')':''}. Posted pay: ${JD.salary||'not listed'}.${SALCTX?' Market data: '+SALCTX+'.':''}
+Candidate: aiming for ${c.role}, experience ${c.exp}; self-ratings: ${SKILLS.map(s=>s+' '+c.rate[s]+'/5').join(', ')}.
+Job description:
+"""${text.slice(0,7000)}"""
+${langLine(c)}
+JSON shape: {"summary":"2 sentences on what this role really does day to day","seniority":"e.g. 0-2 years","domain":"industry or business domain","mustHave":[{"skill":"short skill name","evidence":"short phrase from the JD"}],"niceToHave":["..."],"fit":"1-2 honest sentences on the candidate's fit given their self-ratings","practiceQuestions":[{"q":"likely interview question grounded in this JD","tests":"what it tests","tip":"how to answer well"}],"revise":["6 specific topics to revise"],"askThem":["3 smart questions to ask the interviewer"],"salaryTalk":"2-3 sentences on how to answer the expected-package question for this job. Use ONLY the posted pay or market data given above; if none was given, say that pay was not listed and suggest checking AmbitionBox or Glassdoor for this company and city. Never invent numbers."}. Give 8 practice questions mixing technical, scenario questions in this business domain, and behavioural.`)}catch(e){kit=null}}
+  if(!kit||!kit.mustHave)kit=localKit(text);
+  KIT=kit;JD.kit=kit;$('bKit').disabled=false;renderKit();
+}
+const mapSkill=s=>SKILLS.find(k=>String(s).toLowerCase().includes(k.toLowerCase()));
+function renderKit(){
+  const k=KIT,c=cfg();
+  $('kitBox').innerHTML=`<div class="kit"><h2 style="margin-top:26px">Your prep kit</h2>
+  <p>${esc(k.summary)}</p><p>${k.seniority?`<span class="tag">${esc(k.seniority)}</span>`:''}${k.domain?`<span class="tag">${esc(k.domain)}</span>`:''}</p>
+  ${k.fit?`<p class="hint">${esc(k.fit)}</p>`:''}
+  ${(k.mustHave||[]).length?`<h3>Must-have skills</h3><table class="stack"><thead><tr><th>Skill</th><th>From the job description</th><th>Your rating</th></tr></thead><tbody>${k.mustHave.map(m=>{const s=mapSkill(m.skill),r=s?c.rate[s]:null;return `<tr><td><b>${esc(m.skill)}</b></td><td>${esc(m.evidence)}</td><td>${r?r+'/5'+(r<=2?' <span class="tag b">focus here</span>':''):'<span class="mute">not rated</span>'}</td></tr>`}).join('')}</tbody></table>`:''}
+  ${(k.niceToHave||[]).length?`<p style="margin-top:12px"><span class="mute small">Nice to have: </span>${k.niceToHave.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</p>`:''}
+  <h3 style="margin-top:20px">Practice questions from this job</h3><ol class="pq">${(k.practiceQuestions||[]).map(p=>`<li><b>${esc(p.q)}</b><br><span class="mute small">Tests: ${esc(p.tests)}</span>${p.tip?`<br><span class="small">Tip: ${esc(p.tip)}</span>`:''}</li>`).join('')}</ol>
+  <div class="grid"><div><h3>Revise before the interview</h3><ul>${(k.revise||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>Questions to ask them</h3><ul>${(k.askThem||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+  ${k.salaryTalk||JD.salary?`<h3 style="margin-top:16px">Salary and package talk</h3>${JD.salary?`<p><b>Posted pay:</b> ${esc(JD.salary)}</p>`:''}${k.salaryTalk?`<p>${esc(k.salaryTalk)}</p>`:''}`:''}
+  <div class="row" style="margin-top:18px"><button class="pri" id="bJDStart">Start mock interview for this job</button><button id="bKitCopy">Copy prep kit</button><span class="small mute" id="kitMsg"></span></div>
+  <p class="note">Nova will ask new questions based on this job description, so the list above is for practice, not the exact interview.</p></div>`;
+  $('bJDStart').addEventListener('click',()=>{const mapped=[...new Set((KIT.mustHave||[]).map(m=>mapSkill(m.skill)).filter(Boolean))];if(mapped.length)SKILLS.forEach(s=>inc[s]=mapped.includes(s));drawSkills();showJD();view('vSetup');$('jdBanner').scrollIntoView({behavior:'smooth'})});
+  $('bKitCopy').addEventListener('click',async()=>{const t=kitText();try{await navigator.clipboard.writeText(t);$('kitMsg').textContent='Prep kit copied.'}catch(e){$('kitMsg').textContent='Copy was blocked here; select the text on the page instead.'}});
+}
+function kitText(){const k=KIT;return `# Interview prep kit: ${JD.title} at ${JD.company}\n${JD.url?JD.url+'\n':''}\n${k.summary}\n\n## Must-have skills\n${(k.mustHave||[]).map(m=>`- ${m.skill}: ${m.evidence}`).join('\n')}\n\n## Practice questions\n${(k.practiceQuestions||[]).map((p,i)=>`${i+1}. ${p.q}\n   Tests: ${p.tests}${p.tip?'\n   Tip: '+p.tip:''}`).join('\n')}\n\n## Revise\n${(k.revise||[]).map(x=>'- '+x).join('\n')}\n\n## Questions to ask them\n${(k.askThem||[]).map(x=>'- '+x).join('\n')}\n`}
+function showJD(){const b=$('jdBanner');if(!JD){b.classList.add('hide');return}b.classList.remove('hide');$('jdName').textContent=JD.title+(JD.company?' at '+JD.company:'')}
+$('bJDClear').addEventListener('click',()=>{JD=null;showJD()});
+$('bFindJobs').addEventListener('click',()=>{view('vJobs')});
+$('bJobsBack').addEventListener('click',()=>view('vSetup'));
+
+}
+</script>
+</body>
+</html>
