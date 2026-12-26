@@ -1,5 +1,7 @@
 # Kritika Pandey | HR & Data Analyst Portfolio
 
+[![GitHub stars](https://img.shields.io/github/stars/kritikapandey253/portfolio-hr-analytic?style=social)](https://github.com/kritikapandey253/portfolio-hr-analytic/stargazers)
+
 🌐 **Live website:** [kritikapandey253.github.io/portfolio-hr-analytic](https://kritikapandey253.github.io/portfolio-hr-analytic/)
 
 Personal portfolio website showcasing my HR analytics and business intelligence projects, certifications, professional experience and resume.
@@ -63,6 +65,10 @@ HTML · CSS · JavaScript · Font Awesome · Hosted on GitHub Pages
 ## Limitations
 
 - A static site: content is edited by hand
+
+---
+
+**⭐ If you find this project useful, please give it a star.**
 
 ---
 
